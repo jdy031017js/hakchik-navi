@@ -1,0 +1,21 @@
+# 비밀 정보
+.env
+
+# 의존성
+node_modules/
+__pycache__/
+*.pyc
+venv/
+.venv/
+
+# 운영체제, 에디터
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# 로그
+*.log
+
+# 원본 규정집 PDF (용량이 크면 공유 드라이브로)
+data/raw/*.pdf
