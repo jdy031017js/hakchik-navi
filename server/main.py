@@ -1,0 +1,74 @@
+import os
+
+from dotenv import load_dotenv
+from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
+from pydantic import BaseModel
+
+load_dotenv()
+
+app = FastAPI(title="학칙 내비 서버")
+
+# 프론트(HTML)가 다른 주소에서 호출해도 되도록 허용
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
+
+class CheckRequest(BaseModel):
+    plan: str = ""
+
+
+class InquiryRequest(BaseModel):
+    risk_title: str = ""
+    basis: list[str] = []
+
+
+@app.get("/health")
+def health():
+    # 서버가 살아 있는지 확인하는 용도
+    return {"status": "ok"}
+
+
+@app.post("/check")
+def check(body: CheckRequest):
+    if not body.plan.strip():
+        return JSONResponse(status_code=400, content={"error": "계획 문장을 입력해 주세요."})
+
+    # TODO: AI 연결 후 실제 분석으로 교체 (지금은 docs/api.md 예시와 같은 목 응답)
+    return {
+        "events": ["일반휴학", "군휴학", "복학", "재수강", "성적장학금"],
+        "risks": [
+            {
+                "level": "높음",
+                "confidence": "규정에 명시",
+                "title": "재수강만으로는 장학금 평점 기준을 못 넘을 수 있어요",
+                "basis": ["학칙 제○조", "장학규정 제○조"],
+                "suggestion": "신규 과목 수강도 고려해 보세요",
+            }
+        ],
+        "steps": ["휴학 신청", "군휴학 전환", "복학 신청", "수강 신청", "학과 확인"],
+        "out_of_scope": [],
+    }
+
+
+@app.post("/inquiry")
+def inquiry(body: InquiryRequest):
+    if not body.risk_title.strip():
+        return JSONResponse(status_code=400, content={"error": "위험 카드 제목이 필요해요."})
+
+    # TODO: AI 연결 후 실제 문구 생성으로 교체
+    return {
+        "subject": f"{body.risk_title} 문의",
+        "body": "안녕하세요, ○○학과 [학번] [이름]입니다. (목 응답입니다)",
+    }
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("main:app", host="0.0.0.0", port=int(os.getenv("PORT", "3000")), reload=True)
