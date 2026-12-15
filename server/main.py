@@ -1,9 +1,11 @@
 import os
+from pathlib import Path
 
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
+from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
 load_dotenv()
@@ -66,6 +68,14 @@ def inquiry(body: InquiryRequest):
         "subject": f"{body.risk_title} 문의",
         "body": "안녕하세요, ○○학과 [학번] [이름]입니다. (목 응답입니다)",
     }
+
+
+# 화면(frontend/ 폴더)을 같은 서버에서 내보낸다.
+# 위의 API 주소(/health, /check, /inquiry, /docs)가 먼저 처리되고,
+# 나머지 주소(예: /)는 화면 파일로 연결된다. 반드시 맨 아래에 둔다.
+FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+if (FRONTEND_DIR / "index.html").exists():
+    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 
 
 if __name__ == "__main__":
