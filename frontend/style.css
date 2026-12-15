@@ -137,6 +137,8 @@ button{font-family:inherit}
 .badge{font-size:12px;font-weight:700;border-radius:999px;padding:5px 11px}
 .conf{font-size:12px;font-weight:600}
 .conf-sure{color:var(--accent)}
+.conf-mid{color:var(--mid-ink)}
+.conf-dept{color:var(--dept-ink)}
 .risk h2{margin:0;font-size:18px;line-height:1.3;font-weight:700;letter-spacing:-.015em}
 .evidence{background:var(--bg);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
 .evidence-title{font-size:12px;font-weight:700;color:var(--ink-2)}
@@ -164,6 +166,34 @@ button{font-family:inherit}
 .mail-subject{font-weight:600}
 .mail-body{padding:16px 18px;font-size:14px;line-height:1.75;color:var(--ink-2);white-space:pre-line}
 .mail-tags{display:flex;flex-wrap:wrap;gap:6px;padding:0 18px 16px}
+
+/* ───────── 펼치기 카드 (규정 둘러보기·자주 묻는 질문) ───────── */
+.acc{overflow:hidden}
+.acc-head{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:16px 18px;background:none;border:0;text-align:left;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
+.acc-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
+.acc-title strong{font-size:15px;line-height:1.4;font-weight:600}
+.acc-kicker{font-size:12px;font-weight:600;color:var(--accent)}
+.acc-chevron{flex:none;width:10px;height:10px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:translateY(-3px) rotate(45deg);transition:transform .35s var(--ease-out)}
+.acc-head[aria-expanded="true"] .acc-chevron{transform:translateY(2px) rotate(-135deg)}
+.acc-panel{padding:0 18px 18px;display:flex;flex-direction:column;gap:12px;animation:fold-in .4s var(--ease-out) both}
+@keyframes fold-in{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.rule-text{margin:0;padding:14px;border-radius:14px;background:var(--bg);font-size:14px;line-height:1.75;color:var(--ink);white-space:pre-line}
+.rule-date{margin:0;font-size:12px;color:var(--ink-3)}
+.faq-q{font-size:15px;line-height:1.45}
+.faq-block{display:flex;flex-direction:column;gap:4px}
+.faq-block p{margin:0;font-size:14px;line-height:1.65;color:var(--ink-2)}
+.faq-label{font-size:12px;font-weight:700;color:var(--ink-2)}
+
+/* 분류 칩 */
+.cat-chips{display:flex;gap:8px;overflow-x:auto;margin:0 -22px;padding:2px 22px 4px;scrollbar-width:none}
+.cat-chips::-webkit-scrollbar{display:none}
+.cat-chip{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(20,33,61,.1);background:rgba(255,255,255,.7);color:var(--ink-2);font-size:14px;font-weight:600;cursor:pointer}
+.cat-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#FFFFFF}
+.cat-count{font-size:12px;font-weight:600;opacity:.75}
+
+/* 불러오는 중·실패 안내 */
+.status{padding:20px;display:flex;flex-direction:column;gap:12px}
+.status-text{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
 
 /* ───────── 안내 토스트 ───────── */
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;max-width:calc(100vw - 48px);
