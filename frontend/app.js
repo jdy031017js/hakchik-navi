@@ -1,6 +1,6 @@
 // ───────── 설정 ─────────
 const API_BASE = '';      // 서버 주소. 같은 서버에서 화면을 내보내면 빈칸으로 둔다.
-const USE_MOCK = true;    // true면 서버 대신 docs/api.md 예시 응답을 쓴다.
+const USE_MOCK = false;    // true면 서버 대신 docs/api.md 예시 응답을 쓴다.
 
 // docs/api.md 예시 응답 그대로
 const MOCK_CHECK = {
