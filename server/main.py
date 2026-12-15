@@ -11,7 +11,7 @@ from pydantic import BaseModel
 load_dotenv()
 
 import llm  # noqa: E402  (.env를 읽은 뒤에 불러온다)
-from pipeline import run_check  # noqa: E402
+from pipeline import run_check, write_inquiry  # noqa: E402
 
 app = FastAPI(title="학칙 내비 서버")
 
@@ -31,6 +31,7 @@ class CheckRequest(BaseModel):
 class InquiryRequest(BaseModel):
     risk_title: str = ""
     basis: list[str] = []
+    description: str = ""  # /check 응답의 description (없으면 빈 문자열)
 
 
 @app.get("/health")
@@ -63,11 +64,11 @@ def inquiry(body: InquiryRequest):
     if not body.risk_title.strip():
         return JSONResponse(status_code=400, content={"error": "위험 카드 제목이 필요해요."})
 
-    # TODO: AI 연결 후 실제 문구 생성으로 교체
-    return {
-        "subject": f"{body.risk_title} 문의",
-        "body": "안녕하세요, ○○학과 [학번] [이름]입니다. (목 응답입니다)",
-    }
+    if len(body.risk_title) > 200 or len(body.description) > 1000 or len(body.basis) > 10:
+        return JSONResponse(status_code=400, content={"error": "보낸 내용이 너무 길어요."})
+
+    # AI가 실패해도 기본 문구로 돌려주므로 오류 없이 항상 응답한다.
+    return write_inquiry(body.risk_title.strip(), body.basis, body.description.strip())
 
 
 # 화면의 "규정 둘러보기", "자주 묻는 질문"이 불러 쓰는 데이터.

@@ -21,6 +21,7 @@ def _read(path: str) -> str:
 
 SPLIT_PROMPT = _read("prompts/split_plan.md")
 CARD_PROMPT = _read("prompts/write_card.md")
+INQUIRY_PROMPT = _read("prompts/write_inquiry.md")
 RISK_RULES = json.loads(_read("data/risk_rules.json"))
 RULES = {r["id"]: r for r in json.loads(_read("data/rules.json"))}
 
@@ -111,6 +112,37 @@ def explain(rule: dict) -> str:
         return rule["요지"]
 
 
+def _first_sentence(text: str) -> str:
+    m = re.match(r"(.+?[.!?。])(\s|$)", text)
+    return (m.group(1) if m else text)[:60]
+
+
+def write_inquiry(risk_title: str, basis: list, description: str) -> dict:
+    """문의 메일 제목과 본문을 만든다. AI가 실패하면 AI 없이 만든 기본 문구를 돌려준다."""
+    label_to_id = {_label(i): i for i in RULES}
+    articles = "\n\n".join(
+        f"{b}\n{RULES[label_to_id[b]]['원문']}" for b in basis if b in label_to_id
+    )
+    user = (
+        f"[위험 카드]\n제목: {risk_title}\n설명: {description or '(없음)'}\n근거: {', '.join(basis) or '(없음)'}\n\n"
+        f"[조문 원문]\n{articles or '(없음)'}\n\nJSON만 출력하라."
+    )
+    try:
+        data = _parse_json(llm.chat(INQUIRY_PROMPT, user, max_tokens=600))
+        subject = _clean(str(data.get("제목", "")))
+        mail = str(data.get("본문", "")).replace("**", "").strip()
+        if subject and mail:
+            return {"subject": subject, "body": mail}
+    except (llm.LLMError, ValueError) as e:
+        print("문의 문구 AI 실패, 기본 문구로 대체:", type(e).__name__, e)
+    # AI 없이 만드는 기본 문구
+    lines = ["안녕하세요, ○○학과 [학번] [이름]입니다.", f"{risk_title} 관련해서 확인하고 싶은 점이 있어 연락드렸습니다."]
+    if description:
+        lines.append(description)
+    lines += ["규정만으로는 판단이 어려워서, 확인 가능할까요?", "답변 주시면 감사하겠습니다!"]
+    return {"subject": f"{risk_title} 문의"[:60], "body": "\n\n".join(lines)}
+
+
 def build_steps(events, risks):
     steps = [name for kinds, name in STEP_OF if kinds & set(events)]
     if any(r["confidence"] == "학과 확인 필요" for r in risks):
@@ -122,16 +154,18 @@ def run_check(plan: str) -> dict:
     events, out_of_scope = split_events(plan)
     rules = match_rules(events)
     with ThreadPoolExecutor(max_workers=4) as pool:  # 설명을 동시에 만들어 시간을 줄인다
-        titles = list(pool.map(explain, rules))
+        descriptions = list(pool.map(explain, rules))
     risks = [
         {
             "level": r["위험도"],
+            # title: risk_rules.json의 짧은 제목. 아직 없는 규칙이면 설명의 첫 문장으로 대신한다.
+            "title": r.get("제목") or _first_sentence(desc),
+            "description": desc,  # AI가 쓴 쉬운 설명
             "confidence": r["확신도"],
-            "title": title,
             "basis": [_label(i) for i in r["근거"]],
             "suggestion": r["제안"],
         }
-        for r, title in zip(rules, titles)
+        for r, desc in zip(rules, descriptions)
     ]
     return {
         "events": events,
