@@ -851,6 +851,9 @@ function renderFaq() {
       el('div', { class: 'risk-head' }, [levelBadge(String(rule.위험도 || '')), confidenceNode(String(rule.확신도 || ''))]),
       el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: '요지' }), el('p', { text: String(rule.요지 || '') })])
     ];
+    // 규칙에 "제목"이 있으면 펼친 내용 맨 위에 굵게 표시
+    const title = String(rule.제목 || '').trim();
+    if (title) panel.unshift(el('p', { class: 'faq-title', text: title }));
     if (rule.제안) {
       panel.push(el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: '제안' }), el('p', { text: String(rule.제안) })]));
     }
