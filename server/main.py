@@ -10,6 +10,9 @@ from pydantic import BaseModel
 
 load_dotenv()
 
+import llm  # noqa: E402  (.env를 읽은 뒤에 불러온다)
+from pipeline import run_check  # noqa: E402
+
 app = FastAPI(title="학칙 내비 서버")
 
 # 프론트(HTML)가 다른 주소에서 호출해도 되도록 허용
@@ -38,24 +41,21 @@ def health():
 
 @app.post("/check")
 def check(body: CheckRequest):
-    if not body.plan.strip():
+    plan = body.plan.strip()
+    if not plan:
         return JSONResponse(status_code=400, content={"error": "계획 문장을 입력해 주세요."})
+    if len(plan) > 1000:
+        return JSONResponse(status_code=400, content={"error": "계획 문장이 너무 길어요. 1000자 이하로 입력해 주세요."})
 
-    # TODO: AI 연결 후 실제 분석으로 교체 (지금은 docs/api.md 예시와 같은 목 응답)
-    return {
-        "events": ["일반휴학", "군휴학", "복학", "재수강", "성적장학금"],
-        "risks": [
-            {
-                "level": "높음",
-                "confidence": "규정에 명시",
-                "title": "재수강만으로는 장학금 평점 기준을 못 넘을 수 있어요",
-                "basis": ["학칙 제○조", "장학규정 제○조"],
-                "suggestion": "신규 과목 수강도 고려해 보세요",
-            }
-        ],
-        "steps": ["휴학 신청", "군휴학 전환", "복학 신청", "수강 신청", "학과 확인"],
-        "out_of_scope": [],
-    }
+    try:
+        return run_check(plan)
+    except (llm.LLMError, ValueError) as e:
+        # 개인정보(입력 문장)와 API 키는 로그에 남기지 않는다.
+        print("분석 실패:", type(e).__name__, e)
+        return JSONResponse(
+            status_code=502,
+            content={"error": "AI 연결에 문제가 있어요. 잠시 후 다시 시도해 주세요."},
+        )
 
 
 @app.post("/inquiry")
