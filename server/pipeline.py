@@ -29,7 +29,8 @@ RULES = {r["id"]: r for r in json.loads(_read("data/rules.json"))}
 _m = re.search(r"사건 목록:\s*(.+)", SPLIT_PROMPT)
 ALLOWED_EVENTS = [e.strip() for e in _m.group(1).split(",")] if _m else []
 
-LEVEL_ORDER = {"높음": 0, "중간": 1, "낮음": 2}
+GREETING = "안녕하세요, ○○학과 [학번] [이름]입니다."
+LEVEL_ORDER ={"높음": 0, "중간": 1, "낮음": 2}
 LEAVE_KINDS = {"입학학기휴학", "장기휴학", "학기중휴학"}  # 해당하면 일반휴학도 함께 본다
 SOURCE_LABEL = {"학칙": "학칙", "교학": "교학규정", "장학": "장학규정", "장학지침": "장학사업 운영 지침"}
 
@@ -132,11 +133,15 @@ def write_inquiry(risk_title: str, basis: list, description: str) -> dict:
         subject = _clean(str(data.get("제목", "")))
         mail = str(data.get("본문", "")).replace("**", "").strip()
         if subject and mail:
+            # 첫 인사 줄은 AI가 바꾸지 못하게 항상 같은 문장으로 고정한다. (학번·이름은 학생이 직접 채움)
+            if mail.startswith("안녕하세요"):
+                mail = mail.split("\n", 1)[1].lstrip("\n") if "\n" in mail else ""
+            mail = GREETING + ("\n\n" + mail if mail else "")
             return {"subject": subject, "body": mail}
     except (llm.LLMError, ValueError) as e:
         print("문의 문구 AI 실패, 기본 문구로 대체:", type(e).__name__, e)
     # AI 없이 만드는 기본 문구
-    lines = ["안녕하세요, ○○학과 [학번] [이름]입니다.", f"{risk_title} 관련해서 확인하고 싶은 점이 있어 연락드렸습니다."]
+    lines = [GREETING, f"{risk_title} 관련해서 확인하고 싶은 점이 있어 연락드렸습니다."]
     if description:
         lines.append(description)
     lines += ["규정만으로는 판단이 어려워서, 확인 가능할까요?", "답변 주시면 감사하겠습니다!"]
