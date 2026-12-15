@@ -179,7 +179,7 @@ const MSG = {
 const SOURCE_NAME = {
   '학칙': '학칙',
   '교학': '교학규정',
-  '장학': '장학금지급 및 운영규정',
+  '장학': '장학규정',
   '장학지침': '장학사업 운영 지침'
 };
 // 분류 칩 순서 (데이터에 없는 분류는 뒤에 붙음)
@@ -746,9 +746,14 @@ function renderStatus(box, message, retry) {
 // 목록이 길어도 등장 지연이 너무 길어지지 않게 8번째부터는 같은 지연
 const riseIndex = i => '--i:' + Math.min(i, 8);
 
-function ruleLabel(rule) {
+// 조문 id 앞부분(학칙, 교학, 장학, 장학지침)으로 어느 규정인지 구분
+function sourceName(rule) {
   const prefix = String(rule.id || '').split('-')[0];
-  return (SOURCE_NAME[prefix] || prefix) + ' ' + String(rule.조문 || '');
+  return SOURCE_NAME[prefix] || prefix;
+}
+
+function ruleLabel(rule) {
+  return sourceName(rule) + ' ' + String(rule.조문 || '');
 }
 
 // 펼치기 카드: 머리 버튼 + 펼쳐지는 내용
@@ -810,7 +815,13 @@ function renderBrowse() {
     const panel = [el('p', { class: 'rule-text', text: String(rule.원문 || '') })];
     if (date) panel.push(el('p', { class: 'rule-date', text: '최근 개정 ' + date.replace(/-/g, '.') }));
     const card = accordion(
-      [el('span', { class: 'acc-kicker', text: ruleLabel(rule) }), el('strong', { text: String(rule.제목 || '') })],
+      [
+        el('span', { class: 'acc-kicker' }, [
+          el('span', { class: 'src-tag', text: sourceName(rule) }),
+          el('span', { text: String(rule.조문 || '') })
+        ]),
+        el('strong', { text: String(rule.제목 || '') })
+      ],
       panel,
       'rise'
     );

@@ -172,7 +172,8 @@ button{font-family:inherit}
 .acc-head{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;padding:16px 18px;background:none;border:0;text-align:left;color:var(--ink);cursor:pointer;-webkit-tap-highlight-color:transparent}
 .acc-title{flex:1;min-width:0;display:flex;flex-direction:column;gap:3px}
 .acc-title strong{font-size:15px;line-height:1.4;font-weight:600}
-.acc-kicker{font-size:12px;font-weight:600;color:var(--accent)}
+.acc-kicker{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--accent)}
+.src-tag{font-size:11px;font-weight:600;line-height:1.4;color:var(--ink-3);background:var(--neutral);border-radius:6px;padding:1px 7px}
 .acc-chevron{flex:none;width:10px;height:10px;border-right:2px solid var(--ink-3);border-bottom:2px solid var(--ink-3);transform:translateY(-3px) rotate(45deg);transition:transform .35s var(--ease-out)}
 .acc-head[aria-expanded="true"] .acc-chevron{transform:translateY(2px) rotate(-135deg)}
 .acc-panel{padding:0 18px 18px;display:flex;flex-direction:column;gap:12px;animation:fold-in .4s var(--ease-out) both}
