@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#F4F6FB">
+<title>학칙 내비</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="style.css">
+<script src="app.js" defer></script>
+</head>
+<body>
+<div class="shell">
+
+<!-- 1. 홈 · 계획 입력 -->
+<section class="view" data-view="home">
+<header class="topbar">
+<div class="brand">
+<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#2457D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M15.5 8.5l-2 5-5 2 2-5z"></path></svg>
+<span>학칙 내비</span>
+</div>
+<span class="meta">규정 기준일 2026.11.09</span>
+</header>
+<main class="content">
+<div class="stack hero">
+<h1 data-typewriter>학기 계획,<br>신청하기 전에 점검하세요</h1>
+<p class="rise" style="--i:1">계획을 문장으로 적으면 관련 학칙을 찾아 부딪히는 규정과 위험을 미리 알려드려요.</p>
+</div>
+<form class="composer glass rise" style="--i:2" id="plan-form" novalidate>
+<label for="plan">내 학사 계획</label>
+<textarea id="plan" rows="4" placeholder="예) 2학기에 휴학하고 군대 다녀와서, 복학하면 재수강으로 평점 올려서 성적장학금 받고 싶어요" aria-describedby="plan-error"></textarea>
+<p class="form-error" id="plan-error" role="alert" hidden></p>
+<div class="chips" id="detected" hidden>
+<span class="chips-label">감지된 영역</span>
+</div>
+<button type="submit" class="btn btn-primary press">위험 점검하기
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+</form>
+<section class="stack rise" style="--i:3;gap:10px">
+<h2 class="section-title">이런 계획을 점검해 봤어요</h2>
+<button type="button" class="example press" data-example>4학년 1학기에 교환학생 가도 제때 졸업할 수 있을까?</button>
+<button type="button" class="example press" data-example>F 받은 전공 재수강하고 복수전공 신청하고 싶어</button>
+<button type="button" class="example press" data-example>이번 학기 15학점만 듣고 장학금 유지할 수 있어?</button>
+</section>
+<p class="fineprint rise" style="--i:4">학칙 원문 기준으로 안내하며, 최종 판단은 학과사무실에서 확인하세요.</p>
+</main>
+<nav class="tabbar glass" aria-label="메뉴">
+<button type="button" class="tab is-active press" data-tab="home" aria-current="page">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 11l3 3 8-8"></path><path d="M20 12v6a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9"></path></svg>계획 점검</button>
+<button type="button" class="tab press" data-tab="soon">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5z"></path><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"></path></svg>규정 둘러보기</button>
+<button type="button" class="tab press" data-tab="soon">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"></circle><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .9-1 1.6V14"></path><path d="M12 17.5v.01"></path></svg>자주 묻는 질문</button>
+</nav>
+</section>
+
+<!-- 2. 분석 중 -->
+<section class="view" data-view="analysis" hidden>
+<header class="subbar">
+<button type="button" class="back press" data-back aria-label="뒤로">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<span class="subbar-title" tabindex="-1" data-focus>계획 점검 중</span>
+</header>
+<main class="content" style="gap:20px">
+<div class="quote card" id="analysis-quote"></div>
+<div class="stack" style="gap:8px">
+<div class="progress-head"><span>에이전트가 5단계로 점검하고 있어요</span><span class="progress-count" id="progress-count" aria-live="polite">0 / 5</span></div>
+<div class="progress-track"><div class="progress-fill" id="progress-fill"></div></div>
+</div>
+<ol class="steps" id="steps">
+<li class="step">
+<span class="step-icon" aria-hidden="true"><span class="step-num">1</span><span class="step-done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg></span></span>
+<div class="step-body">
+<strong>계획을 사건으로 나누기</strong>
+<div class="chips" id="step-events" style="gap:4px" hidden></div>
+</div>
+</li>
+<li class="step">
+<span class="step-icon" aria-hidden="true"><span class="step-num">2</span><span class="step-done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg></span></span>
+<div class="step-body"><strong>관련 조문 찾기</strong></div>
+</li>
+<li class="step">
+<span class="step-icon" aria-hidden="true"><span class="step-num">3</span><span class="step-done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg></span></span>
+<div class="step-body"><strong>조문끼리 부딪히는 곳 찾기</strong></div>
+</li>
+<li class="step">
+<span class="step-icon" aria-hidden="true"><span class="step-num">4</span><span class="step-done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg></span></span>
+<div class="step-body"><strong>위험 카드 만들기</strong></div>
+</li>
+<li class="step">
+<span class="step-icon" aria-hidden="true"><span class="step-num">5</span><span class="step-done"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="3" stroke-linecap="round"><path d="M5 12l5 5 9-10"></path></svg></span></span>
+<div class="step-body"><strong>절차 경로 정리하기</strong></div>
+</li>
+</ol>
+</main>
+</section>
+
+<!-- 3. 위험 카드 -->
+<section class="view" data-view="cards" hidden>
+<header class="subbar">
+<button type="button" class="back press" data-back aria-label="뒤로">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<span class="subbar-title">점검 결과</span>
+</header>
+<main class="content" style="gap:16px">
+<div class="stack page-title" style="gap:6px">
+<h1 id="cards-title" tabindex="-1" data-focus></h1>
+<p id="cards-sub"></p>
+</div>
+<div class="tiles rise" style="--i:0">
+<div class="tile tone-high"><b id="tile-high">0</b><span>위험 높음</span></div>
+<div class="tile tone-mid"><b id="tile-mid">0</b><span>해석 필요</span></div>
+<div class="tile tone-dept"><b id="tile-dept">0</b><span>학과 확인</span></div>
+</div>
+<div class="stack" id="risk-list" style="gap:16px"></div>
+<button type="button" class="btn btn-primary press rise" id="to-path">절차 경로 보기
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"></path></svg></button>
+</main>
+</section>
+
+<!-- 4. 절차 경로 -->
+<section class="view" data-view="path" hidden>
+<header class="subbar">
+<button type="button" class="back press" data-back aria-label="뒤로">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<span class="subbar-title">절차 경로</span>
+</header>
+<main class="content" style="gap:18px">
+<div class="stack page-title" style="gap:6px">
+<h1 tabindex="-1" data-focus>이 순서대로 신청하면 돼요</h1>
+<p>기한과 담당 부서는 학교 학사일정 기준으로 채워져요.</p>
+</div>
+<ol class="path" id="path-list"></ol>
+<button type="button" class="btn btn-ghost glass press" data-home>다른 계획 점검하기</button>
+</main>
+</section>
+
+<!-- 5. 문의 문구 -->
+<section class="view" data-view="inquiry" hidden>
+<header class="subbar">
+<button type="button" class="back press" data-back aria-label="뒤로">
+<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M15 6l-6 6 6 6"></path></svg></button>
+<span class="subbar-title">학과사무실 문의</span>
+</header>
+<main class="content" style="gap:16px">
+<div class="stack page-title" style="gap:6px">
+<h1 tabindex="-1" data-focus>근거를 붙인 문의 메일을 만들었어요</h1>
+<p>학번과 이름은 저장하지 않아요. 보내기 전에 직접 채워 주세요.</p>
+</div>
+<div class="mail card rise" style="--i:0">
+<div class="mail-row"><span>받는 곳</span><span>[○○학과 사무실 이메일]</span></div>
+<div class="mail-row"><span>제목</span><span class="mail-subject" id="mail-subject"></span></div>
+<div class="mail-body" id="mail-body"></div>
+<div class="mail-tags" id="mail-tags"></div>
+</div>
+<div class="btn-row rise" style="--i:1">
+<button type="button" class="btn btn-primary press" id="copy-btn">복사하기</button>
+<button type="button" class="btn btn-ghost glass press" id="mail-btn" style="font-size:16px">메일 앱으로 열기</button>
+</div>
+<button type="button" class="text-link press" data-home>처음으로</button>
+</main>
+</section>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+</body>
+</html>
