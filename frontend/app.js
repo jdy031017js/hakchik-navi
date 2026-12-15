@@ -805,13 +805,13 @@ function renderBrowse() {
   const list = $('#rule-list');
   if (!items.length) { renderStatus(list, '표시할 조문이 없어요.'); return; }
   list.replaceChildren(...items.map((rule, i) => {
-    const date = String(rule.개정일 || '');
+    // 개정일이 빈칸이면 줄을 숨기고, 있으면 "최근 개정 2023.09.22" 형식으로 표시
+    const date = String(rule.개정일 || '').trim();
+    const panel = [el('p', { class: 'rule-text', text: String(rule.원문 || '') })];
+    if (date) panel.push(el('p', { class: 'rule-date', text: '최근 개정 ' + date.replace(/-/g, '.') }));
     const card = accordion(
       [el('span', { class: 'acc-kicker', text: ruleLabel(rule) }), el('strong', { text: String(rule.제목 || '') })],
-      [
-        el('p', { class: 'rule-text', text: String(rule.원문 || '') }),
-        el('p', { class: 'rule-date', text: date ? '개정일 ' + date : '개정일 정보 없음' })
-      ],
+      panel,
       'rise'
     );
     card.style.cssText = riseIndex(i);
