@@ -53,14 +53,24 @@ def _parse_json(text: str) -> dict:
 
 def split_events(plan: str):
     """문장 -> (사건 목록, 범위밖 목록)"""
-    data = _parse_json(llm.chat(SPLIT_PROMPT, plan, max_tokens=300))
+    data = None
+    for _ in range(2):  # AI가 JSON 형식을 안 지키면 한 번 더 묻는다
+        try:
+            data = _parse_json(llm.chat(SPLIT_PROMPT, plan, max_tokens=300))
+            break
+        except ValueError:
+            continue
+    if data is None:
+        # 두 번 다 형식을 못 지키면(예: 학사와 무관한 문장) 사건 없음으로 처리한다.
+        return [], [plan[:30]]
     events = []
     for e in data.get("사건", []):
         if e in ALLOWED_EVENTS and e not in events:  # 목록에 없는 사건은 버린다
             events.append(e)
     if LEAVE_KINDS & set(events) and "일반휴학" not in events:
         events.append("일반휴학")
-    out_of_scope = [str(x) for x in data.get("범위밖", [])]
+    # 이미 사건으로 고른 것이 범위밖에도 들어간 경우를 뺀다
+    out_of_scope = [str(x) for x in data.get("범위밖", []) if str(x) not in ALLOWED_EVENTS]
     return events, out_of_scope
 
 
@@ -77,6 +87,13 @@ def _label(rule_id: str) -> str:
     return f"{SOURCE_LABEL.get(rule_id.split('-')[0], rule_id.split('-')[0])} {rule['조문']}"
 
 
+def _clean(text: str) -> str:
+    """AI 설명에 섞인 마크다운 기호(**, #, -)와 줄바꿈을 정리해 한 문단으로 만든다."""
+    text = re.sub(r"\*\*|__|`", "", text)
+    text = re.sub(r"^\s*[#>\-•]+\s*", "", text, flags=re.M)
+    return re.sub(r"\s*\n+\s*", " ", text).strip()
+
+
 def explain(rule: dict) -> str:
     """규칙 하나를 쉬운 2문장으로. AI가 실패하면 규칙의 요지를 그대로 쓴다."""
     articles = "\n\n".join(
@@ -87,7 +104,7 @@ def explain(rule: dict) -> str:
         f"[조문 원문]\n{articles}\n\n설명 문장만 출력하라."
     )
     try:
-        text = llm.chat(CARD_PROMPT, user, max_tokens=300).strip()
+        text = _clean(llm.chat(CARD_PROMPT, user, max_tokens=300))
         return text or rule["요지"]
     except llm.LLMError as e:
         print("카드 설명 AI 실패, 규칙 요지로 대체:", e)
