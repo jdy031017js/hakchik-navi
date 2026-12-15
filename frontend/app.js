@@ -23,14 +23,186 @@ const MOCK_INQUIRY = {
 };
 const MOCK_DELAY = { '/check': 1500, '/inquiry': 800 };
 
+// 규정 둘러보기·자주 묻는 질문용 예시 데이터 (data/ 폴더 원문에서 그대로 발췌)
+const MOCK_RULES = [
+  {
+    "id": "학칙-50-2",
+    "조문": "제50조 2항",
+    "제목": "휴학",
+    "원문": "② 1회 휴학할 수 있는 기간은 2개 학기(1년) 이내로 하여야 한다. 다만, 여름학기는 휴학기간에 포함하지 아니한다.",
+    "분류": "휴학",
+    "개정일": "2023-09-22"
+  },
+  {
+    "id": "학칙-50-5",
+    "조문": "제50조 5항",
+    "제목": "휴학",
+    "원문": "⑤ 제1항과 제3항의 규정에도 불구하고 대학에 입학(편입학을 포함한다. 이 조에서는 같다)한 학생은 입학한 학기에는 휴학을 허가하지 아니한다. 다만, 병역의무 이행, 질병, 임신ㆍ출산ㆍ육아 및 재난 등 총장이 인정하는 부득이한 사유가 있는 경우에는 휴학을 허가할 수 있다.",
+    "분류": "휴학",
+    "개정일": "2023-09-22"
+  },
+  {
+    "id": "학칙-51-2",
+    "조문": "제51조 2항",
+    "제목": "복학",
+    "원문": "② 병역의무 이행으로 휴학한 학생은 전역일부터 1년 이내에 복학을 하여야 한다. 다만, 휴학을 연장할 경우에는 휴학원을 다시 제출하여 허가를 받아야 한다.",
+    "분류": "휴학",
+    "개정일": ""
+  },
+  {
+    "id": "교학-58-7",
+    "조문": "제58조 7항",
+    "제목": "학업성적의 평가 및 정정, 재수강",
+    "원문": "⑦ 이미 성적을 취득한 교과목을 재수강 할 수 있으며, 재수강을 신청한 교과목의 원 취득성적은 무효로 한다.<개정 2021. 7. 27.>",
+    "분류": "재수강",
+    "개정일": "2021-07-27"
+  },
+  {
+    "id": "교학-58-8",
+    "조문": "제58조 8항",
+    "제목": "학업성적의 평가 및 정정, 재수강",
+    "원문": "⑧ 재수강은 기 이수 성적이 C+이하인 교과목에 한하여 가능하며, 재수강 교과목의 성적은 최대 A0로 한다.<개정 2021. 7. 27.>",
+    "분류": "재수강",
+    "개정일": "2021-07-27"
+  },
+  {
+    "id": "학칙-77-0",
+    "조문": "제77조",
+    "제목": "재수강",
+    "원문": "이미 성적을 취득한 교과목을 재수강할 수 있으며, 이에 관한 사항은 따로 정한다.",
+    "분류": "재수강",
+    "개정일": ""
+  },
+  {
+    "id": "학칙-69-0",
+    "조문": "제69조",
+    "제목": "졸업학점",
+    "원문": "대학 졸업에 필요한 학점은 130학점 이상으로 한다. 다만, 간호학과와 법학과, 컴퓨터공학과, 인공지능공학부 및 사범대학 학과는 140학점 이상, 약학과(6년제)는 240학점 이상, 약학과(2+4년제)는 160학점 이상, 건축학부는 166학점 이상, 재직자(성인학습자)를 위한 학과는 110학점으로 한다.<개정 2023. 9. 22. 2026. 3.12>",
+    "분류": "졸업",
+    "개정일": "2026-03-12"
+  },
+  {
+    "id": "학칙-85-1",
+    "조문": "제85조 1항",
+    "제목": "조기졸업",
+    "원문": "① 전 학년 성적 평점평균이 4.25이상인 학생 중에서 졸업에 필요한 모든 과정을 이수하고 졸업논문 등의 심사에 합격한 학생은 조기졸업을 할 수 있다.",
+    "분류": "졸업",
+    "개정일": ""
+  },
+  {
+    "id": "장학지침-4-1",
+    "조문": "제4조 1항",
+    "제목": "선발기준 및 장학금 신청",
+    "원문": "① 등록금재원장학금은 직전학기 12학점 이상을 취득한 자로 장학금 종류별 지급대상 성적은[별표 1]과 같이 한다. 다만, 장애인, 국가유공자 및 그 자녀는 취득학점을 적용하지 않는다.",
+    "분류": "장학금",
+    "개정일": ""
+  },
+  {
+    "id": "학칙-105-1",
+    "조문": "제105조 1항",
+    "제목": "장학금 및 연구비",
+    "원문": "① 품행이 단정하고 학업성적이 우수한 학생에게는 장학금 또는 연구비를 지급하거나 보조할 수 있다.",
+    "분류": "장학금",
+    "개정일": ""
+  }
+];
+const MOCK_RISK_RULES = [
+  {
+    "id": "R1",
+    "조건": [
+      "입학학기휴학"
+    ],
+    "위험도": "높음",
+    "확신도": "규정에 명시",
+    "근거": [
+      "학칙-50-5"
+    ],
+    "요지": "입학(편입학 포함)한 학기에는 휴학이 허가되지 않음. 병역의무 이행, 질병, 임신ㆍ출산ㆍ육아, 재난 등 총장이 인정하는 부득이한 사유는 예외",
+    "제안": "입학한 학기라면 예외 사유에 해당하는지 먼저 확인하고, 아니면 다음 학기 휴학으로 계획 조정"
+  },
+  {
+    "id": "R5",
+    "조건": [
+      "군휴학",
+      "복학"
+    ],
+    "위험도": "높음",
+    "확신도": "규정에 명시",
+    "근거": [
+      "학칙-51-2"
+    ],
+    "요지": "병역의무 이행으로 휴학한 학생은 전역일부터 1년 이내에 복학해야 함. 휴학을 연장하려면 휴학원을 다시 제출해 허가를 받아야 함",
+    "제안": "전역일 기준 1년 안에 복학 학기를 정하고, 더 쉴 계획이면 휴학원 재제출"
+  },
+  {
+    "id": "R10",
+    "조건": [
+      "재수강"
+    ],
+    "위험도": "높음",
+    "확신도": "규정에 명시",
+    "근거": [
+      "교학-58-7",
+      "교학-58-8"
+    ],
+    "요지": "재수강은 이미 받은 성적이 C+이하인 교과목만 가능하고, 재수강 교과목의 성적은 최대 A0까지만 받을 수 있음. 재수강을 신청한 교과목의 원래 성적은 무효가 됨",
+    "제안": "재수강하려는 과목의 기존 성적이 C+이하인지 먼저 확인하고, 최고 A0까지만 받을 수 있다는 점과 원래 성적이 무효가 된다는 점을 고려해 신청 여부 결정"
+  },
+  {
+    "id": "R13",
+    "조건": [
+      "저학점수강",
+      "성적장학금"
+    ],
+    "위험도": "높음",
+    "확신도": "규정에 명시",
+    "근거": [
+      "장학지침-4-1",
+      "장학지침-별표1-3"
+    ],
+    "요지": "등록금재원장학금은 직전학기 12학점 이상을 취득한 자가 대상임. 학기에 12학점보다 적게 취득하면 다음 학기 성적장학금 대상이 되지 않음. 장애인, 국가유공자 및 그 자녀는 취득학점을 적용하지 않음",
+    "제안": "다음 학기 장학금을 받으려면 이번 학기 12학점 이상 취득하도록 수강 계획을 세우기"
+  }
+];
+
 const KEYWORDS = ['휴학', '복학', '재수강', '장학금', '졸업'];
 const MSG = {
   empty: '계획을 입력해 주세요',
   network: '서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.',
   server: '점검 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.',
-  soon: '준비 중이에요',
   copied: '복사했어요',
-  copyFail: '복사하지 못했어요. 본문을 길게 눌러 직접 복사해 주세요.'
+  copyFail: '복사하지 못했어요. 본문을 길게 눌러 직접 복사해 주세요.',
+  dataFail: '규정 데이터를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.'
+};
+
+// 조문 id 앞부분 → 규정 이름
+const SOURCE_NAME = {
+  '학칙': '학칙',
+  '교학': '교학규정',
+  '장학': '장학금지급 및 운영규정',
+  '장학지침': '장학사업 운영 지침'
+};
+// 분류 칩 순서 (데이터에 없는 분류는 뒤에 붙음)
+const CATEGORY_ORDER = ['휴학', '재수강', '졸업', '장학금'];
+
+// 자주 묻는 질문: 위험 규칙 id → 학생 말투 질문 (요지를 보고 작성, 없으면 요지 첫 문장을 씀)
+const FAQ_QUESTIONS = {
+  R1: '입학하자마자 휴학할 수 있나요?',
+  R2: '한 번에 1년 넘게 휴학할 수 있나요?',
+  R3: '휴학은 통틀어 몇 학기까지 할 수 있나요?',
+  R4: '학기 중간에도 휴학할 수 있나요?',
+  R5: '전역하고 나서 언제까지 복학해야 하나요?',
+  R6: '재수강하면 성적장학금 받을 때 불리한가요?',
+  R7: '복학한 학기에도 성적장학금을 받을 수 있나요?',
+  R8: '조기졸업하려면 어떤 조건이 필요한가요?',
+  R9: '수업연한을 줄여서 일찍 졸업할 수 있나요?',
+  R10: '아무 과목이나 재수강할 수 있나요?',
+  R11: '한 학기에 한두 과목만 들어도 되나요?',
+  R12: '학기 시작하고 나서 수강 과목을 바꿔도 되나요?',
+  R13: '12학점보다 적게 들으면 장학금은 어떻게 되나요?',
+  R14: '성적장학금은 평점 몇 이상이어야 받나요?',
+  R15: '장학금 받는 중에 휴학하면 어떻게 되나요?',
+  R16: '졸업을 미루고 더 다녀도 장학금을 받을 수 있나요?'
 };
 
 // ───────── 상태 ─────────
@@ -38,8 +210,11 @@ const state = {
   result: null,   // /check 응답
   inquiry: null,  // /inquiry 응답 + 근거
   pending: null,  // 진행 중인 /check 요청 (AbortController)
-  steps: null     // 분석 단계 애니메이션 제어
+  steps: null,    // 분석 단계 애니메이션 제어
+  data: null,     // { rules, riskRules } 규정 데이터 (처음 필요할 때 불러옴)
+  category: null  // 규정 둘러보기에서 고른 분류
 };
+const TAB_VIEWS = ['home', 'browse', 'faq'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
 // ───────── 작은 도우미 ─────────
@@ -118,7 +293,10 @@ function show(name, { focus = true } = {}) {
   view.classList.add('play');
   window.scrollTo(0, 0);
   current = name;
+  updateTabbars(name);
   if (name === 'home') playTypewriter();
+  if (name === 'browse') enterBrowse();
+  if (name === 'faq') enterFaq();
   if (focus) {
     const target = $('[data-focus]', view);
     if (target) target.focus({ preventScroll: true });
@@ -142,7 +320,7 @@ function canShow(name) {
   if (name === 'cards' || name === 'path') return !!state.result;
   if (name === 'inquiry') return !!state.inquiry;
   if (name === 'analysis') return false; // 분석 중 화면은 기록으로 돌아오지 않음
-  return name === 'home';
+  return TAB_VIEWS.includes(name);
 }
 
 window.addEventListener('popstate', e => {
@@ -223,10 +401,37 @@ $$('[data-example]').forEach(btn => btn.addEventListener('click', () => {
   planInput.focus();
 }));
 
-$$('[data-tab]').forEach(btn => btn.addEventListener('click', () => {
-  if (btn.dataset.tab === 'soon') toast(MSG.soon);
-  else window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
-}));
+// ───────── 하단 탭 ─────────
+// 탭 막대는 홈에 하나만 적어 두고, 규정 둘러보기·자주 묻는 질문 화면에 복사해 붙임
+(function cloneTabbars() {
+  const template = $('[data-view="home"] .tabbar');
+  ['browse', 'faq'].forEach(name => views[name].append(template.cloneNode(true)));
+})();
+
+function updateTabbars(name) {
+  $$('.tabbar [data-tab]').forEach(btn => {
+    const active = btn.dataset.tab === name;
+    btn.classList.toggle('is-active', active);
+    if (active) btn.setAttribute('aria-current', 'page');
+    else btn.removeAttribute('aria-current');
+  });
+}
+
+// 탭 이동: 홈에서 다른 탭으로 가면 기록을 하나 쌓고, 탭끼리는 바꿔치기해서
+// 뒤로가기 한 번이면 홈으로 돌아오게 함
+function goTab(name) {
+  if (name === current) {
+    window.scrollTo({ top: 0, behavior: reduceMotion.matches ? 'auto' : 'smooth' });
+    return;
+  }
+  if (name === 'home') goHome();
+  else go(name, { replace: current !== 'home' });
+}
+
+document.addEventListener('click', e => {
+  const btn = e.target.closest('.tabbar [data-tab]');
+  if (btn) goTab(btn.dataset.tab);
+});
 
 // ───────── 분석 중: 5단계 애니메이션 ─────────
 function runSteps() {
@@ -353,16 +558,21 @@ function renderEvents(events) {
 // ───────── 위험 카드 그리기 ─────────
 const LEVEL_BADGE = {
   '높음': { cls: 'tone-high', label: '위험 높음' },
-  '중간': { cls: 'tone-neutral', label: '위험 중간' },
+  '중간': { cls: 'tone-mid', label: '위험 중간' },
   '낮음': { cls: 'tone-neutral', label: '위험 낮음' }
 };
 const DEPT = '학과 확인 필요';
 
+// 색 기준: 뱃지 배경은 위험도, 확신도는 글자색으로만 구분
+const CONF_CLASS = { '규정에 명시': 'conf-sure', '해석 필요': 'conf-mid', '학과 확인 필요': 'conf-dept' };
+
+function levelBadge(level) {
+  const badge = LEVEL_BADGE[level] || { cls: 'tone-neutral', label: level ? '위험 ' + level : '위험' };
+  return el('span', { class: 'badge ' + badge.cls, text: badge.label });
+}
+
 function confidenceNode(conf) {
-  if (conf === '해석 필요') return el('span', { class: 'badge tone-mid', text: conf });
-  if (conf === DEPT) return el('span', { class: 'badge tone-dept', text: conf });
-  if (conf === '규정에 명시') return el('span', { class: 'conf conf-sure', text: conf });
-  return conf ? el('span', { class: 'conf', text: conf }) : null;
+  return conf ? el('span', { class: ('conf ' + (CONF_CLASS[conf] || '')).trim(), text: conf }) : null;
 }
 
 const BULB = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#2457D6" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"></path></svg>';
@@ -371,11 +581,10 @@ function riskCard(risk, index) {
   const level = String(risk.level || '');
   const conf = String(risk.confidence || '');
   const basis = asList(risk.basis);
-  const badge = LEVEL_BADGE[level] || { cls: 'tone-neutral', label: level ? '위험 ' + level : '위험' };
 
   const card = el('article', { class: 'risk card rise', style: '--i:' + (index + 1) }, [
     el('div', { class: 'risk-head' }, [
-      el('span', { class: 'badge ' + badge.cls, text: badge.label }),
+      levelBadge(level),
       confidenceNode(conf)
     ]),
     el('h2', { text: String(risk.title || '') })
@@ -410,8 +619,9 @@ function renderCards() {
     : '규정에서 걸리는 위험을 찾지 못했어요';
   $('#cards-sub').textContent = events.length ? events.length + '개 사건 확인' : '';
 
+  // 앞의 두 칸은 위험도 기준, 마지막 칸은 확신도 "학과 확인 필요" 기준
   $('#tile-high').textContent = risks.filter(r => r.level === '높음').length;
-  $('#tile-mid').textContent = risks.filter(r => r.confidence === '해석 필요').length;
+  $('#tile-mid').textContent = risks.filter(r => r.level === '중간').length;
   $('#tile-dept').textContent = risks.filter(r => r.confidence === DEPT).length;
 
   const list = $('#risk-list');
@@ -494,6 +704,180 @@ $('#mail-btn').addEventListener('click', () => {
   const { subject, body } = state.inquiry;
   location.href = 'mailto:?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
 });
+
+// ───────── 규정 데이터 불러오기 ─────────
+let dataPromise = null;
+
+async function getJSON(path) {
+  let res;
+  try { res = await fetch(API_BASE + path); } catch (_) { throw new ApiError(MSG.dataFail); }
+  if (!res.ok) throw new ApiError(MSG.dataFail);
+  try { return await res.json(); } catch (_) { throw new ApiError(MSG.dataFail); }
+}
+
+function loadData() {
+  if (state.data) return Promise.resolve(state.data);
+  if (!dataPromise) {
+    dataPromise = (USE_MOCK
+      ? Promise.resolve([MOCK_RULES, MOCK_RISK_RULES])
+      : Promise.all([getJSON('/data/rules.json'), getJSON('/data/risk_rules.json')])
+    ).then(([rules, riskRules]) => {
+      state.data = {
+        rules: Array.isArray(rules) ? rules : [],
+        riskRules: Array.isArray(riskRules) ? riskRules : []
+      };
+      return state.data;
+    }).finally(() => { dataPromise = null; });
+  }
+  return dataPromise;
+}
+
+// 불러오는 중 / 실패 안내 (실패하면 다시 시도 버튼)
+function renderStatus(box, message, retry) {
+  const nodes = [el('p', { class: 'status-text', text: message })];
+  if (retry) {
+    const btn = el('button', { type: 'button', class: 'btn btn-ghost glass press', text: '다시 시도' });
+    btn.addEventListener('click', retry);
+    nodes.push(btn);
+  }
+  box.replaceChildren(el('div', { class: 'status card' }, nodes));
+}
+
+// 목록이 길어도 등장 지연이 너무 길어지지 않게 8번째부터는 같은 지연
+const riseIndex = i => '--i:' + Math.min(i, 8);
+
+function ruleLabel(rule) {
+  const prefix = String(rule.id || '').split('-')[0];
+  return (SOURCE_NAME[prefix] || prefix) + ' ' + String(rule.조문 || '');
+}
+
+// 펼치기 카드: 머리 버튼 + 펼쳐지는 내용
+let accSeq = 0;
+function accordion(headChildren, panelChildren, extraClass = '') {
+  const id = 'acc-' + (++accSeq);
+  const head = el('button', { type: 'button', class: 'acc-head', 'aria-expanded': 'false', 'aria-controls': id }, [
+    el('span', { class: 'acc-title' }, headChildren),
+    el('span', { class: 'acc-chevron', 'aria-hidden': 'true' })
+  ]);
+  const panel = el('div', { class: 'acc-panel', id, hidden: '' }, panelChildren);
+  head.addEventListener('click', () => {
+    const open = head.getAttribute('aria-expanded') !== 'true';
+    head.setAttribute('aria-expanded', String(open));
+    panel.hidden = !open;
+  });
+  return el('div', { class: ('acc card ' + extraClass).trim() }, [head, panel]);
+}
+
+// ───────── 규정 둘러보기 ─────────
+function enterBrowse() {
+  const list = $('#rule-list');
+  if (!state.data) renderStatus(list, '규정을 불러오는 중이에요…');
+  loadData().then(renderBrowse, err => {
+    $('#category-chips').replaceChildren();
+    renderStatus(list, err instanceof ApiError ? err.message : MSG.dataFail, enterBrowse);
+  });
+}
+
+function categoriesOf(rules) {
+  const found = [...new Set(rules.map(r => String(r.분류 || '')).filter(Boolean))];
+  return [...CATEGORY_ORDER.filter(c => found.includes(c)), ...found.filter(c => !CATEGORY_ORDER.includes(c))];
+}
+
+function renderBrowse() {
+  const { rules } = state.data;
+  const cats = categoriesOf(rules);
+  if (!cats.includes(state.category)) state.category = cats[0] || null;
+
+  $('#category-chips').replaceChildren(...cats.map(cat => {
+    const count = rules.filter(r => r.분류 === cat).length;
+    const btn = el('button', { type: 'button', class: 'cat-chip press', 'aria-pressed': String(cat === state.category) }, [
+      cat, el('span', { class: 'cat-count', text: String(count) })
+    ]);
+    btn.addEventListener('click', () => {
+      if (state.category === cat) return;
+      state.category = cat;
+      renderBrowse();
+    });
+    return btn;
+  }));
+
+  const items = rules.filter(r => r.분류 === state.category);
+  const list = $('#rule-list');
+  if (!items.length) { renderStatus(list, '표시할 조문이 없어요.'); return; }
+  list.replaceChildren(...items.map((rule, i) => {
+    const date = String(rule.개정일 || '');
+    const card = accordion(
+      [el('span', { class: 'acc-kicker', text: ruleLabel(rule) }), el('strong', { text: String(rule.제목 || '') })],
+      [
+        el('p', { class: 'rule-text', text: String(rule.원문 || '') }),
+        el('p', { class: 'rule-date', text: date ? '개정일 ' + date : '개정일 정보 없음' })
+      ],
+      'rise'
+    );
+    card.style.cssText = riseIndex(i);
+    return card;
+  }));
+}
+
+// ───────── 자주 묻는 질문 ─────────
+function enterFaq() {
+  const list = $('#faq-list');
+  if (!state.data) renderStatus(list, '질문을 불러오는 중이에요…');
+  loadData().then(renderFaq, err => {
+    renderStatus(list, err instanceof ApiError ? err.message : MSG.dataFail, enterFaq);
+  });
+}
+
+function questionOf(rule) {
+  if (FAQ_QUESTIONS[rule.id]) return FAQ_QUESTIONS[rule.id];
+  const first = String(rule.요지 || '').split('. ')[0];
+  return first || String(rule.id || '');
+}
+
+// 같은 조문 번호가 여러 개면 숫자 순서대로 (R2 < R10)
+const idNumber = id => parseInt(String(id).replace(/\D/g, ''), 10) || 0;
+
+function renderFaq() {
+  const { rules, riskRules } = state.data;
+  const byId = Object.fromEntries(rules.map(r => [r.id, r]));
+  const sorted = [...riskRules].sort((a, b) => idNumber(a.id) - idNumber(b.id));
+  const list = $('#faq-list');
+  if (!sorted.length) { renderStatus(list, '표시할 질문이 없어요.'); return; }
+
+  list.replaceChildren(...sorted.map((rule, i) => {
+    const question = questionOf(rule);
+    const basis = asList(rule.근거);
+    const panel = [
+      el('div', { class: 'risk-head' }, [levelBadge(String(rule.위험도 || '')), confidenceNode(String(rule.확신도 || ''))]),
+      el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: '요지' }), el('p', { text: String(rule.요지 || '') })])
+    ];
+    if (rule.제안) {
+      panel.push(el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: '제안' }), el('p', { text: String(rule.제안) })]));
+    }
+    if (basis.length) {
+      panel.push(el('div', { class: 'evidence' }, [
+        el('span', { class: 'evidence-title', text: '근거 조문 ' + basis.length + '개' }),
+        ...basis.map(id => {
+          const r = byId[id];
+          return el('span', { class: 'evidence-item', text: r ? ruleLabel(r) + ' · ' + String(r.제목 || '') : id });
+        })
+      ]));
+    }
+    const checkBtn = el('button', { type: 'button', class: 'btn btn-primary press', text: '이 내용으로 점검하기' });
+    checkBtn.addEventListener('click', () => fillPlanAndGoHome(question));
+    panel.push(checkBtn);
+
+    const card = accordion([el('strong', { class: 'faq-q', text: question })], panel, 'rise');
+    card.style.cssText = riseIndex(i);
+    return card;
+  }));
+}
+
+function fillPlanAndGoHome(text) {
+  planInput.value = text;
+  planInput.dispatchEvent(new Event('input'));
+  goHome();
+}
 
 // ───────── 시작 ─────────
 history.replaceState({ view: 'home', depth: 0 }, '', location.pathname + location.search);
