@@ -4,7 +4,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -68,6 +68,20 @@ def inquiry(body: InquiryRequest):
         "subject": f"{body.risk_title} 문의",
         "body": "안녕하세요, ○○학과 [학번] [이름]입니다. (목 응답입니다)",
     }
+
+
+# 화면의 "규정 둘러보기", "자주 묻는 질문"이 불러 쓰는 데이터.
+# data 폴더를 통째로 열지 않고, 아래 두 파일만 /data/파일이름 으로 내보낸다.
+# (data/raw 안의 원본 PDF 등이 인터넷에 공개되지 않게 하기 위해서)
+DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+PUBLIC_DATA_FILES = {"rules.json", "risk_rules.json"}
+
+
+@app.get("/data/{filename}")
+def get_data(filename: str):
+    if filename not in PUBLIC_DATA_FILES:
+        return JSONResponse(status_code=404, content={"error": "없는 파일이에요."})
+    return FileResponse(DATA_DIR / filename, media_type="application/json")
 
 
 # 화면(frontend/ 폴더)을 같은 서버에서 내보낸다.
