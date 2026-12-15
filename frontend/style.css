@@ -140,6 +140,7 @@ button{font-family:inherit}
 .conf-mid{color:var(--mid-ink)}
 .conf-dept{color:var(--dept-ink)}
 .risk h2{margin:0;font-size:18px;line-height:1.3;font-weight:700;letter-spacing:-.015em}
+.risk-desc{margin:0;font-size:14px;line-height:1.65;color:var(--ink-2)}
 .evidence{background:var(--bg);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:5px}
 .evidence-title{font-size:12px;font-weight:700;color:var(--ink-2)}
 .evidence-item{font-size:13px;color:var(--ink)}

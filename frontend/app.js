@@ -10,6 +10,7 @@ const MOCK_CHECK = {
       level: '높음',
       confidence: '규정에 명시',
       title: '재수강만으로는 장학금 평점 기준을 못 넘을 수 있어요',
+      description: '재수강 과목은 최고 성적에 상한이 있어서, 계획대로 해도 성적장학 기준 평점에 못 미칠 수 있어요.',
       basis: ['학칙 제○조', '장학규정 제○조'],
       suggestion: '신규 과목 수강도 고려해 보세요'
     }
@@ -581,14 +582,18 @@ function riskCard(risk, index) {
   const level = String(risk.level || '');
   const conf = String(risk.confidence || '');
   const basis = asList(risk.basis);
+  const title = String(risk.title || '');
+  const description = String(risk.description || '').trim();
 
+  // title은 굵은 제목, description(AI 설명)은 그 아래 본문. 설명이 없으면 줄을 숨김
   const card = el('article', { class: 'risk card rise', style: '--i:' + (index + 1) }, [
     el('div', { class: 'risk-head' }, [
       levelBadge(level),
       confidenceNode(conf)
     ]),
-    el('h2', { text: String(risk.title || '') })
+    el('h2', { text: title })
   ]);
+  if (description) card.append(el('p', { class: 'risk-desc', text: description }));
 
   if (basis.length) {
     card.append(el('div', { class: 'evidence' }, [
@@ -606,7 +611,7 @@ function riskCard(risk, index) {
 
   if (conf === DEPT) {
     const btn = el('button', { type: 'button', class: 'btn btn-dept press', text: '학과사무실 문의 문구 만들기' });
-    btn.addEventListener('click', () => openInquiry({ title: String(risk.title || ''), basis }, btn));
+    btn.addEventListener('click', () => openInquiry({ title, description, basis }, btn));
     card.append(btn);
   }
   return card;
@@ -656,7 +661,7 @@ async function openInquiry(risk, btn) {
   btn.disabled = true;
   btn.textContent = '문의 문구 만드는 중…';
   try {
-    const data = await postJSON('/inquiry', { risk_title: risk.title, basis: risk.basis });
+    const data = await postJSON('/inquiry', { risk_title: risk.title, basis: risk.basis, description: risk.description });
     state.inquiry = { subject: String(data.subject || ''), body: String(data.body || ''), basis: risk.basis };
     renderInquiry();
     go('inquiry');
