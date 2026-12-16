@@ -7,6 +7,9 @@
 """
 import json
 import os
+import random
+import threading
+import time
 import urllib.error
 import urllib.request
 import uuid
@@ -19,25 +22,38 @@ class LLMError(Exception):
     """AI 호출이 실패했을 때. 메시지에 API 키는 절대 넣지 않는다."""
 
 
+# 동시에 AI에 보내는 요청 수를 제한한다. (여러 사람이 한꺼번에 눌러도 호출 한도에 덜 걸리게)
+_SLOTS = threading.BoundedSemaphore(int(os.getenv("LLM_MAX_PARALLEL", "4")))
+# 호출 한도(429)나 일시적인 서버 오류일 때는 잠시 기다렸다가 다시 시도한다.
+RETRY_CODES = {429, 500, 502, 503, 504}
+MAX_TRIES = 3
+
+
 def chat(system: str, user: str, max_tokens: int = 512) -> str:
     """system(역할 지시문)과 user(질문)를 AI에 보내고 답 글자를 돌려준다."""
     provider = os.getenv("LLM_PROVIDER", "clova").strip().lower()
-    if provider == "ollama":
-        return _ollama(system, user)
-    return _clova(system, user, max_tokens)
+    with _SLOTS:
+        if provider == "ollama":
+            return _ollama(system, user)
+        return _clova(system, user, max_tokens)
 
 
 def _post(url: str, headers: dict, body: dict, timeout: int = 40) -> dict:
-    req = urllib.request.Request(
-        url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST"
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=timeout) as res:
-            return json.loads(res.read().decode("utf-8"))
-    except urllib.error.HTTPError as e:
-        raise LLMError(f"HTTP {e.code}") from None
-    except Exception as e:  # 연결 실패, 시간 초과 등
-        raise LLMError(type(e).__name__) from None
+    for attempt in range(1, MAX_TRIES + 1):
+        req = urllib.request.Request(
+            url, data=json.dumps(body).encode("utf-8"), headers=headers, method="POST"
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as res:
+                return json.loads(res.read().decode("utf-8"))
+        except urllib.error.HTTPError as e:
+            if e.code in RETRY_CODES and attempt < MAX_TRIES:
+                time.sleep(1.5 * attempt + random.random())  # 1.5~2.5초, 3~4초 기다린 뒤 재시도
+                continue
+            raise LLMError(f"HTTP {e.code}") from None
+        except Exception as e:  # 연결 실패, 시간 초과 등
+            raise LLMError(type(e).__name__) from None
+    raise LLMError("재시도 초과")
 
 
 def _clova(system: str, user: str, max_tokens: int) -> str:

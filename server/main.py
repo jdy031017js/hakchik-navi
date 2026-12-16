@@ -1,4 +1,5 @@
 import os
+import threading
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -11,9 +12,15 @@ from pydantic import BaseModel
 load_dotenv()
 
 import llm  # noqa: E402  (.env를 읽은 뒤에 불러온다)
-from pipeline import run_check, write_inquiry  # noqa: E402
+from pipeline import run_check, warm_up, write_inquiry  # noqa: E402
 
 app = FastAPI(title="학칙 내비 서버")
+
+
+@app.on_event("startup")
+def _warm_up_cards():
+    # 서버가 켜진 뒤 뒤에서 카드 설명을 미리 만들어 둔다. (첫 손님도 빠르게)
+    threading.Thread(target=warm_up, daemon=True).start()
 
 # 프론트(HTML)가 다른 주소에서 호출해도 되도록 허용
 app.add_middleware(

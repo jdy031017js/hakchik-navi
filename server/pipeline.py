@@ -7,6 +7,8 @@
 """
 import json
 import re
+import threading
+import time
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
@@ -96,8 +98,15 @@ def _clean(text: str) -> str:
     return re.sub(r"\s*\n+\s*", " ", text).strip()
 
 
-def explain(rule: dict) -> str:
-    """규칙 하나를 쉬운 2문장으로. AI가 실패하면 규칙의 요지를 그대로 쓴다."""
+# 카드 설명은 학생이 뭐라고 입력했는지와 상관없이 규칙마다 똑같은 내용이다.
+# 그래서 한 번 AI가 쓴 설명은 기억해 두고 다시 쓴다. (AI 호출이 줄어 호출 한도에 덜 걸리고 응답도 빨라진다)
+# 서버를 다시 켜면 비워지므로 지시문이나 규칙을 고친 뒤에는 재시작만 하면 새로 만든다.
+_CARD_CACHE: dict = {}
+_CACHE_LOCK = threading.Lock()
+
+
+def _ask_card(rule: dict) -> str:
+    """AI에게 카드 설명을 받는다. 실패하면 LLMError."""
     articles = "\n\n".join(
         f"{_label(i)} ({RULES[i]['제목']})\n{RULES[i]['원문']}" for i in rule["근거"] if i in RULES
     )
@@ -105,12 +114,43 @@ def explain(rule: dict) -> str:
         f"[위험 규칙]\n요지: {rule['요지']}\n제안: {rule['제안']}\n확신도: {rule['확신도']}\n\n"
         f"[조문 원문]\n{articles}\n\n설명 문장만 출력하라."
     )
+    text = _clean(llm.chat(CARD_PROMPT, user, max_tokens=300))
+    if not text:
+        raise llm.LLMError("빈 설명")
+    return text
+
+
+def explain(rule: dict) -> str:
+    """규칙 하나를 쉬운 2문장으로. AI가 실패하면 규칙의 요지를 그대로 쓴다. (요지는 기억하지 않는다)"""
+    with _CACHE_LOCK:
+        cached = _CARD_CACHE.get(rule["id"])
+    if cached:
+        return cached
     try:
-        text = _clean(llm.chat(CARD_PROMPT, user, max_tokens=300))
-        return text or rule["요지"]
+        text = _ask_card(rule)
     except llm.LLMError as e:
         print("카드 설명 AI 실패, 규칙 요지로 대체:", e)
         return rule["요지"]
+    with _CACHE_LOCK:
+        _CARD_CACHE[rule["id"]] = text
+    return text
+
+
+def warm_up() -> None:
+    """서버를 켠 직후 모든 규칙의 카드 설명을 미리 만들어 둔다. 실패하면 조용히 멈춘다."""
+    for rule in RISK_RULES:
+        with _CACHE_LOCK:
+            if rule["id"] in _CARD_CACHE:
+                continue
+        try:
+            text = _ask_card(rule)
+        except llm.LLMError as e:
+            print("미리 채우기 중단:", e)
+            return
+        with _CACHE_LOCK:
+            _CARD_CACHE[rule["id"]] = text
+        time.sleep(0.7)  # 호출 한도에 걸리지 않게 천천히
+    print(f"카드 설명 {len(_CARD_CACHE)}개 미리 채움")
 
 
 def _first_sentence(text: str) -> str:
