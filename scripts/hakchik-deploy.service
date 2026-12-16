@@ -1,0 +1,8 @@
+[Unit]
+Description=Hakchik Navi auto deploy (main 브랜치 확인 후 반영)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/bash /root/hakchik-navi/scripts/deploy.sh
