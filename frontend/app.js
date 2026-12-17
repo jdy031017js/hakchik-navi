@@ -679,6 +679,23 @@ const EMPTY_STATE = {
   }
 };
 
+// 뜻을 알 수 없는 입력인지 판단. 사건이 0개일 때만 부른다.
+// 기준 1 (AI 실패): 범위밖 항목이 입력 문장과 같거나, 입력 문장의 앞부분과 같으면 true.
+//   짧은 범위밖 이름("기숙사")이 문장 앞에 우연히 붙는 경우를 막지 않도록, 앞부분 비교는 20자 이상일 때만 한다.
+// 기준 2 (오타·의미 없음): 완성된 한글(가~힣)이 2자 미만이고 영어 단어도 3개 미만이면 true.
+//   ("asdsa", "ㅁㄴㅇㄹ", "ㅋㅋㅋ", "123"). 영어 단어가 3개 이상인 영어 문장은 이 기준으로 막지 않는다.
+function isGibberish(plan, outOfScope) {
+  const text = String(plan || '').trim().replace(/\s+/g, ' ');
+  const echoed = (outOfScope || []).some(item => {
+    const s = String(item || '').trim().replace(/\s+/g, ' ');
+    return s !== '' && (s === text || (s.length >= 20 && text.startsWith(s)));
+  });
+  if (echoed) return true;
+  const hangul = (text.match(/[가-힣]/g) || []).length;
+  const englishWords = (text.match(/[A-Za-z]+/g) || []).length;
+  return hangul < 2 && englishWords < 3;
+}
+
 // 문의 버튼에 넣을 제목: 60자가 넘으면 60자에서 자르고 …
 const shortTitle = plan => (plan.length > 60 ? plan.slice(0, 60) + '…' : plan);
 
@@ -706,7 +723,11 @@ function emptyCard(kind, outOfScope, index) {
 
 function renderCards() {
   const { risks, events, out_of_scope: outOfScope } = state.result;
-  const kind = risks.length ? null : events.length ? 'rule' : outOfScope.length ? 'scope' : 'unknown';
+  // 카드 0개일 때: 사건 있음 → rule, 범위밖만 있고 뜻이 있음 → scope, 그 밖(뜻 없는 입력 포함) → unknown
+  const kind = risks.length ? null
+    : events.length ? 'rule'
+    : (outOfScope.length && !isGibberish(state.plan, outOfScope)) ? 'scope'
+    : 'unknown';
   $('#cards-title').textContent = kind
     ? EMPTY_STATE[kind].title
     : '신청 전에 확인할 위험이 ' + risks.length + '건 있어요';
@@ -723,7 +744,8 @@ function renderCards() {
   const nodes = risks.map(riskCard);
   if (kind) nodes.push(emptyCard(kind, outOfScope, 1));
   // 범위밖 칩이 카드 안에 있으면 아래 줄은 따로 두지 않음
-  if (outOfScope.length && kind !== 'scope') {
+  // 이해 못함 화면에는 범위밖 줄을 붙이지 않음 (입력 문장이 그대로 보이는 것을 막음)
+  if (outOfScope.length && kind !== 'scope' && kind !== 'unknown') {
     nodes.push(el('div', { class: 'scope-note rise', style: '--i:' + (nodes.length + 1), text: '이번 점검 범위 밖이에요 · ' + outOfScope.join(', ') }));
   }
   list.replaceChildren(...nodes);
