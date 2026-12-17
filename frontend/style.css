@@ -202,6 +202,7 @@ button{font-family:inherit}
 .rule-count{flex:none;align-self:flex-start;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap}
 .rule-block{display:flex;flex-direction:column;gap:6px}
 .rule-label{font-size:12px;font-weight:600;color:var(--accent)}
+.faq-level{flex:none;align-self:flex-start;margin-top:3px;font-size:11px;padding:3px 9px}
 mark{background:var(--mid-bg);color:var(--ink);border-radius:4px;padding:0 2px}
 
 /* 불러오는 중·실패 안내 */
