@@ -198,6 +198,10 @@ button{font-family:inherit}
 .rule-search::placeholder{color:#8A93A8}
 .rule-search:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(36,87,214,.12)}
 .search-note{margin:0;font-size:13px;color:var(--ink-3)}
+.acc-preview{display:block;min-width:0;font-size:13px;line-height:1.5;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.rule-count{flex:none;align-self:flex-start;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap}
+.rule-block{display:flex;flex-direction:column;gap:6px}
+.rule-label{font-size:12px;font-weight:600;color:var(--accent)}
 .faq-level{flex:none;align-self:flex-start;margin-top:3px;font-size:11px;padding:3px 9px}
 mark{background:var(--mid-bg);color:var(--ink);border-radius:4px;padding:0 2px}
 
