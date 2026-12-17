@@ -96,8 +96,21 @@ def get_data(filename: str):
 # 위의 API 주소(/health, /check, /inquiry, /docs)가 먼저 처리되고,
 # 나머지 주소(예: /)는 화면 파일로 연결된다. 반드시 맨 아래에 둔다.
 FRONTEND_DIR = Path(__file__).resolve().parent.parent / "frontend"
+
+
+class FreshStaticFiles(StaticFiles):
+    """화면 파일을 내보낼 때 '쓰기 전에 바뀌었는지 꼭 확인하라'고 알려 준다.
+    이 설정이 없으면 휴대폰이 예전 app.js를 기억해 두고 써서, 자동 배포한 수정이 바로 안 보일 수 있다.
+    바뀌지 않았으면 서버가 '그대로야'(304)만 답하므로 느려지지 않는다. 아이콘 그림은 하루 동안 기억해도 된다."""
+
+    async def get_response(self, path, scope):
+        res = await super().get_response(path, scope)
+        res.headers["Cache-Control"] = "public, max-age=86400" if path.replace("\\", "/").startswith("icons/") else "no-cache"
+        return res
+
+
 if (FRONTEND_DIR / "index.html").exists():
-    app.mount("/", StaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
+    app.mount("/", FreshStaticFiles(directory=FRONTEND_DIR, html=True), name="frontend")
 
 
 if __name__ == "__main__":

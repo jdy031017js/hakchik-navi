@@ -510,11 +510,12 @@ function runSteps() {
         if (!items.some(li => li.classList.contains('is-current')) && items[done]) items[done].classList.add('is-current');
         const tick = () => {
           if (stopped) return;
-          if (done >= total) { timers.push(setTimeout(resolve, 450)); return; }
+          // 응답이 이미 왔으므로 남은 단계는 짧게 보여 주고 바로 결과로 넘어간다 (예전 약 1.5초 → 약 0.7초)
+          if (done >= total) { timers.push(setTimeout(resolve, 250)); return; }
           complete(done);
-          timers.push(setTimeout(tick, 220));
+          timers.push(setTimeout(tick, 110));
         };
-        timers.push(setTimeout(tick, 150));
+        timers.push(setTimeout(tick, 80));
       });
     },
     stop() {
