@@ -208,6 +208,7 @@ mark{background:var(--mid-bg);color:var(--ink);border-radius:4px;padding:0 2px}
 /* 불러오는 중·실패 안내 */
 .status{padding:20px;display:flex;flex-direction:column;gap:12px}
 .status-text{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
+.empty-chips{display:flex;flex-wrap:wrap;gap:6px}
 
 /* ───────── 안내 토스트 ───────── */
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;max-width:calc(100vw - 48px);
