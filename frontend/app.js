@@ -185,6 +185,15 @@ const SOURCE_NAME = {
 };
 // 분류 칩 순서 (데이터에 없는 분류는 뒤에 붙음)
 const CATEGORY_ORDER = ['휴학', '재수강', '졸업', '장학금'];
+// 규정 둘러보기 검색: 학생이 쓰는 말 → 규정에 나오는 말
+const SYNONYMS = {
+  '군대': '병역', '입대': '병역', '군휴학': '병역', '전역': '병역',
+  '다시 듣기': '재수강', '재이수': '재수강',
+  '장학': '장학', '장학금': '장학',
+  '졸업 미루기': '학위취득유예', '졸업유예': '학위취득유예',
+  '쉬기': '휴학', '휴학': '휴학',
+  '일찍 졸업': '조기졸업'
+};
 
 // 자주 묻는 질문: 위험 규칙 id → 학생 말투 질문 (요지를 보고 작성, 없으면 요지 첫 문장을 씀)
 const FAQ_QUESTIONS = {
@@ -213,7 +222,8 @@ const state = {
   pending: null,  // 진행 중인 /check 요청 (AbortController)
   steps: null,    // 분석 단계 애니메이션 제어
   data: null,     // { rules, riskRules } 규정 데이터 (처음 필요할 때 불러옴)
-  category: null  // 규정 둘러보기에서 고른 분류
+  category: null, // 규정 둘러보기에서 고른 분류
+  query: ''       // 규정 둘러보기 검색어 (비어 있으면 분류 보기)
 };
 const TAB_VIEWS = ['home', 'browse', 'faq'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -762,18 +772,21 @@ function ruleLabel(rule) {
 }
 
 // 펼치기 카드: 머리 버튼 + 펼쳐지는 내용
+// side: 머리 오른쪽 작은 글자(항 개수), open: 처음부터 펼쳐 둘지
 let accSeq = 0;
-function accordion(headChildren, panelChildren, extraClass = '') {
+function accordion(headChildren, panelChildren, extraClass = '', { side = null, open = false } = {}) {
   const id = 'acc-' + (++accSeq);
-  const head = el('button', { type: 'button', class: 'acc-head', 'aria-expanded': 'false', 'aria-controls': id }, [
+  const head = el('button', { type: 'button', class: 'acc-head', 'aria-expanded': String(open), 'aria-controls': id }, [
     el('span', { class: 'acc-title' }, headChildren),
+    side,
     el('span', { class: 'acc-chevron', 'aria-hidden': 'true' })
   ]);
-  const panel = el('div', { class: 'acc-panel', id, hidden: '' }, panelChildren);
+  const panel = el('div', { class: 'acc-panel', id }, panelChildren);
+  panel.hidden = !open;
   head.addEventListener('click', () => {
-    const open = head.getAttribute('aria-expanded') !== 'true';
-    head.setAttribute('aria-expanded', String(open));
-    panel.hidden = !open;
+    const isOpen = head.getAttribute('aria-expanded') !== 'true';
+    head.setAttribute('aria-expanded', String(isOpen));
+    panel.hidden = !isOpen;
   });
   return el('div', { class: ('acc card ' + extraClass).trim() }, [head, panel]);
 }
@@ -793,47 +806,152 @@ function categoriesOf(rules) {
   return [...CATEGORY_ORDER.filter(c => found.includes(c)), ...found.filter(c => !CATEGORY_ORDER.includes(c))];
 }
 
+// 조 단위 묶음: "제50조 2항" → "제50조", "제10조" → "제10조", "별표 1" → "별표 1"
+function articleLabel(rule) {
+  const s = String(rule.조문 || '').trim();
+  const m = s.match(/^제\d+조(?:의\d+)?/);
+  return m ? m[0] : s.replace(/\s*\d+항$/, '');
+}
+
+// 항 라벨: "2항". 항이 없는 조문은 한 조 안에 여러 줄이 있을 때만 조문 글자를 씀
+function paragraphLabel(rule, group) {
+  const s = String(rule.조문 || '').trim();
+  const m = s.match(/(\d+)항$/);
+  if (m) return m[1] + '항';
+  return group.items.length > 1 ? s : '';
+}
+
+// 조 번호 정렬용 숫자 (제50조의2 → 50.002). 조 번호가 없으면 맨 뒤
+function articleNumber(label) {
+  const m = label.match(/^제(\d+)조(?:의(\d+))?/);
+  return m ? Number(m[1]) + (m[2] ? Number(m[2]) / 1000 : 0) : Infinity;
+}
+
+// 같은 규정(id 앞부분)의 같은 조끼리 묶고, 규정 순서 → 조 번호 순으로 정렬
+function groupRules(rules) {
+  const groups = new Map();
+  for (const rule of rules) {
+    const source = String(rule.id || '').split('-')[0];
+    const label = articleLabel(rule);
+    const key = source + '|' + label;
+    if (!groups.has(key)) groups.set(key, { source, label, items: [] });
+    groups.get(key).items.push(rule);
+  }
+  const order = Object.keys(SOURCE_NAME);
+  const rank = s => (order.includes(s) ? order.indexOf(s) : order.length);
+  return [...groups.values()].sort((a, b) =>
+    (rank(a.source) - rank(b.source)) || (articleNumber(a.label) - articleNumber(b.label)) || 0
+  );
+}
+
+// 학생 말 → 규정 용어. 짧은 말이 긴 말 안에 들어 있으면(군휴학 안의 휴학) 짧은 쪽은 건너뜀
+function searchTerms(query) {
+  const hit = Object.keys(SYNONYMS).filter(k => query.includes(k));
+  const kept = hit.filter(k => !hit.some(other => other !== k && other.includes(k)));
+  return [...new Set([query, ...kept.map(k => SYNONYMS[k])])];
+}
+
+function ruleMatches(rule, terms) {
+  const text = [rule.제목, rule.원문, rule.분류, rule.조문].map(v => String(v || '')).join('\n').toLowerCase();
+  return terms.some(t => text.includes(t.toLowerCase()));
+}
+
+// 찾은 단어를 mark로 감싸기 (글자는 textContent로만 넣음)
+function markText(text, terms) {
+  const list = terms.filter(Boolean).sort((a, b) => b.length - a.length);
+  if (!list.length) return [text];
+  const re = new RegExp('(' + list.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  return text.split(re).map((part, i) => (i % 2 ? el('mark', { text: part }) : part)).filter(Boolean);
+}
+
+// 조 한 장: 머리(규정 태그, 조문, 제목, 첫 항 미리보기, 항 개수) + 펼치면 항별 원문
+function groupCard(group, terms, index) {
+  const { label, items } = group;
+  const first = items[0];
+  const date = items.map(r => String(r.개정일 || '').trim()).filter(Boolean).sort().pop() || '';
+
+  const panel = items.map(rule => {
+    const tag = paragraphLabel(rule, group);
+    return el('div', { class: 'rule-block' }, [
+      tag ? el('span', { class: 'rule-label', text: tag }) : null,
+      el('p', { class: 'rule-text' }, markText(String(rule.원문 || ''), terms))
+    ]);
+  });
+  // 개정일은 조 전체에 한 번만. 빈칸이면 줄을 숨김
+  if (date) panel.push(el('p', { class: 'rule-date', text: '최근 개정 ' + date.replace(/-/g, '.') }));
+
+  const card = accordion(
+    [
+      el('span', { class: 'acc-kicker' }, [
+        el('span', { class: 'src-tag', text: sourceName(first) }),
+        el('span', { text: label })
+      ]),
+      el('strong', {}, markText(String(first.제목 || ''), terms)),
+      el('span', { class: 'acc-preview' }, markText(String(first.원문 || ''), terms))
+    ],
+    panel,
+    'rise',
+    {
+      side: items.length > 1 ? el('span', { class: 'rule-count', text: items.length + '개 항' }) : null,
+      open: terms.length > 0
+    }
+  );
+  card.style.cssText = riseIndex(index);
+  return card;
+}
+
+function clearSearch() {
+  state.query = '';
+  $('#rule-search').value = '';
+}
+
 function renderBrowse() {
   const { rules } = state.data;
+  const query = state.query;
   const cats = categoriesOf(rules);
   if (!cats.includes(state.category)) state.category = cats[0] || null;
 
   $('#category-chips').replaceChildren(...cats.map(cat => {
     const count = rules.filter(r => r.분류 === cat).length;
-    const btn = el('button', { type: 'button', class: 'cat-chip press', 'aria-pressed': String(cat === state.category) }, [
+    const btn = el('button', { type: 'button', class: 'cat-chip press', 'aria-pressed': String(!query && cat === state.category) }, [
       cat, el('span', { class: 'cat-count', text: String(count) })
     ]);
     btn.addEventListener('click', () => {
-      if (state.category === cat) return;
+      if (state.category === cat && !query) return;
       state.category = cat;
+      clearSearch(); // 분류를 고르면 검색은 끝냄
       renderBrowse();
     });
     return btn;
   }));
 
-  const items = rules.filter(r => r.분류 === state.category);
   const list = $('#rule-list');
-  if (!items.length) { renderStatus(list, '표시할 조문이 없어요.'); return; }
-  list.replaceChildren(...items.map((rule, i) => {
-    // 개정일이 빈칸이면 줄을 숨기고, 있으면 "최근 개정 2023.09.22" 형식으로 표시
-    const date = String(rule.개정일 || '').trim();
-    const panel = [el('p', { class: 'rule-text', text: String(rule.원문 || '') })];
-    if (date) panel.push(el('p', { class: 'rule-date', text: '최근 개정 ' + date.replace(/-/g, '.') }));
-    const card = accordion(
-      [
-        el('span', { class: 'acc-kicker' }, [
-          el('span', { class: 'src-tag', text: sourceName(rule) }),
-          el('span', { text: String(rule.조문 || '') })
-        ]),
-        el('strong', { text: String(rule.제목 || '') })
-      ],
-      panel,
-      'rise'
-    );
-    card.style.cssText = riseIndex(i);
-    return card;
-  }));
+  let groups;
+  let terms = [];
+  if (query) {
+    // 검색: 분류와 상관없이 전체에서 찾고, 맞는 조 전체를 보여줌
+    terms = searchTerms(query);
+    groups = groupRules(rules).filter(g => g.items.some(r => ruleMatches(r, terms)));
+    if (!groups.length) {
+      renderStatus(list, '찾는 내용이 없어요. 학과사무실에 문의해 주세요');
+      return;
+    }
+  } else {
+    const items = rules.filter(r => r.분류 === state.category);
+    if (!items.length) { renderStatus(list, '표시할 조문이 없어요.'); return; }
+    groups = groupRules(items);
+  }
+
+  const nodes = query ? [el('p', { class: 'search-note', text: '‘' + query + '’ 관련 조문 ' + groups.length + '개' })] : [];
+  groups.forEach((group, i) => nodes.push(groupCard(group, terms, i)));
+  list.replaceChildren(...nodes);
 }
+
+// 검색창: 한 글자마다 다시 그림 (규정 목록은 짧아서 부담 없음)
+$('#rule-search').addEventListener('input', e => {
+  state.query = e.target.value.trim();
+  if (state.data) renderBrowse();
+});
 
 // ───────── 자주 묻는 질문 ─────────
 function enterFaq() {

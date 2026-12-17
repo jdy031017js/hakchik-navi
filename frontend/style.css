@@ -194,6 +194,15 @@ button{font-family:inherit}
 .cat-chip{flex:none;display:flex;align-items:center;gap:6px;min-height:40px;padding:0 16px;border-radius:999px;border:1px solid rgba(20,33,61,.1);background:rgba(255,255,255,.7);color:var(--ink-2);font-size:14px;font-weight:600;cursor:pointer}
 .cat-chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#FFFFFF}
 .cat-count{font-size:12px;font-weight:600;opacity:.75}
+.rule-search{-webkit-appearance:none;appearance:none;width:100%;min-height:48px;padding:0 16px;font-family:inherit;font-size:16px;color:var(--ink);background:rgba(255,255,255,.72);border:1.5px solid rgba(36,87,214,.35);border-radius:16px;outline:none}
+.rule-search::placeholder{color:#8A93A8}
+.rule-search:focus{border-color:var(--accent);box-shadow:0 0 0 4px rgba(36,87,214,.12)}
+.search-note{margin:0;font-size:13px;color:var(--ink-3)}
+.acc-preview{display:block;min-width:0;font-size:13px;line-height:1.5;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
+.rule-count{flex:none;align-self:flex-start;margin-top:3px;font-size:12px;font-weight:600;color:var(--ink-3);white-space:nowrap}
+.rule-block{display:flex;flex-direction:column;gap:6px}
+.rule-label{font-size:12px;font-weight:600;color:var(--accent)}
+mark{background:var(--mid-bg);color:var(--ink);border-radius:4px;padding:0 2px}
 
 /* 불러오는 중·실패 안내 */
 .status{padding:20px;display:flex;flex-direction:column;gap:12px}
