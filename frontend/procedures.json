@@ -3,7 +3,7 @@
   "_공통": {
     "향림통": "https://stis.scnu.ac.kr",
     "홈페이지": "https://www.scnu.ac.kr",
-    "학사공지": "https://www.scnu.ac.kr/SCNU/na/ntt/selectNttList.do?mi=1132&bbsId=1041",
+    "학사공지": "https://www.scnu.ac.kr/SCNU/na/ntt/selectNttList.do?mi=1132&bbsId=1041&bbsId=1041",
     "대표전화": "061-750-3114"
   },
   "steps": {
@@ -15,7 +15,7 @@
       "버튼": [
         {"종류": "링크", "이름": "향림통시스템 열기", "주소": "https://stis.scnu.ac.kr"},
         {"종류": "전화", "이름": "학사지원팀 (휴·복학)", "번호": "061-750-3033"},
-        {"종류": "링크", "이름": "학사공지 보기", "주소": "https://www.scnu.ac.kr/SCNU/na/ntt/selectNttList.do?mi=1132&bbsId=1041"}
+        {"종류": "링크", "이름": "학사공지 보기", "주소": "https://www.scnu.ac.kr/SCNU/na/ntt/selectNttList.do?mi=1132&bbsId=1041&bbsId=1041"}
       ]
     },
     "군휴학 전환": {
@@ -46,7 +46,7 @@
       "버튼": [
         {"종류": "링크", "이름": "향림통시스템 열기", "주소": "https://stis.scnu.ac.kr"},
         {"종류": "전화", "이름": "학사지원팀 (수강)", "번호": "061-750-3032"},
-        {"종류": "링크", "이름": "학사공지 보기", "주소": "https://www.scnu.ac.kr/SCNU/na/ntt/selectNttList.do?mi=1132&bbsId=1041"}
+        {"종류": "링크", "이름": "학사공지 보기", "주소": "https://www.scnu.ac.kr/SCNU/na/ntt/selectNttList.do?mi=1132&bbsId=1041&bbsId=1041"}
       ]
     },
     "교환학생 신청": {
@@ -65,7 +65,7 @@
       "준비": "공고마다 달라요",
       "주의": ["신청 자격과 이수 학점은 학과사무실에 확인하세요."],
       "버튼": [
-        {"종류": "링크", "이름": "학사공지 보기", "주소": "https://www.scnu.ac.kr/SCNU/na/ntt/selectNttList.do?mi=1132&bbsId=1041"},
+        {"종류": "링크", "이름": "학사공지 보기", "주소": "https://www.scnu.ac.kr/SCNU/na/ntt/selectNttList.do?mi=1132&bbsId=1041&bbsId=1041"},
         {"종류": "문의", "이름": "학과사무실 문의 문구 만들기"}
       ]
     },
