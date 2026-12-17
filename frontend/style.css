@@ -158,6 +158,15 @@ button{font-family:inherit}
 .path li:last-child .line{display:none}
 .path-card{flex:1;padding:14px 16px;margin-bottom:12px;border-radius:18px;display:flex;flex-direction:column;gap:4px}
 .path li:last-child .path-card{margin-bottom:0}
+.path-step{flex:1;min-width:0;margin-bottom:12px}
+.path li:last-child .path-step{margin-bottom:0}
+.path-actions{display:flex;flex-direction:column;gap:8px}
+.path-btn{min-height:46px;width:100%;font-size:15px}
+.caution{display:flex;flex-direction:column;gap:6px;padding:12px 14px;border-radius:14px;background:var(--mid-bg);color:var(--mid-ink)}
+.caution .faq-label{color:var(--mid-ink)}
+.caution ul{margin:0;padding-left:18px;font-size:14px;line-height:1.65;color:var(--mid-ink)}
+.caution li{display:list-item;gap:0}
+.path-foot{margin:0;font-size:12px;line-height:1.6;color:var(--ink-3);text-align:center}
 .path-card strong{font-size:15px;font-weight:600}
 
 /* ───────── 문의 문구 ───────── */

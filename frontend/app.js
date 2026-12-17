@@ -242,7 +242,8 @@ const state = {
   query: '',      // 규정 둘러보기 검색어 (비어 있으면 분류 보기)
   faqQuery: '',   // 자주 묻는 질문 검색어
   faqGrade: 'all', // 자주 묻는 질문 학년 탭 (all, 1, 23, 4)
-  faqCategory: null // 자주 묻는 질문 분류 칩
+  faqCategory: null, // 자주 묻는 질문 분류 칩
+  procedures: null   // 절차 안내 (frontend/procedures.json)
 };
 const TAB_VIEWS = ['home', 'browse', 'faq'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -327,6 +328,7 @@ function show(name, { focus = true } = {}) {
   if (name === 'home') playTypewriter();
   if (name === 'browse') enterBrowse();
   if (name === 'faq') enterFaq();
+  if (name === 'path') enterPath();
   if (focus) {
     const target = $('[data-focus]', view);
     if (target) target.focus({ preventScroll: true });
@@ -672,13 +674,84 @@ function renderCards() {
 }
 
 // ───────── 절차 경로 그리기 ─────────
+// 절차 안내 데이터 (frontend/procedures.json). 처음 화면을 열 때 한 번만 불러온다.
+let procPromise = null;
+function loadProcedures() {
+  if (state.procedures) return Promise.resolve(state.procedures);
+  if (!procPromise) {
+    procPromise = getJSON('/procedures.json')
+      .then(data => { state.procedures = data; return data; })
+      .finally(() => { procPromise = null; });
+  }
+  return procPromise;
+}
+
+function enterPath() {
+  loadProcedures().then(renderPath, () => {
+    renderPath(); // 안내를 못 불러오면 단계 이름과 문의 버튼만 보여 줌
+    toast(MSG.dataFail);
+  });
+}
+
+// 문의 버튼 (제목과 설명은 단계 이름과 주의 내용으로 만듦)
+function procInquiryButton(label, title, description) {
+  const btn = el('button', { type: 'button', class: 'btn btn-dept press path-btn', text: label });
+  btn.addEventListener('click', () => openInquiry({ title, description, basis: [] }, btn));
+  return btn;
+}
+
+// 버튼 종류: 링크(새 탭), 전화(tel:), 문의(문의 문구 만들기)
+function procButton(step, b, cautions) {
+  const kind = String(b.종류 || '');
+  const name = String(b.이름 || '');
+  if (kind === '링크') {
+    return el('a', { class: 'btn btn-ghost glass press path-btn', href: String(b.주소 || ''), target: '_blank', rel: 'noopener', text: name });
+  }
+  if (kind === '전화') {
+    const digits = String(b.번호 || '').replace(/[^0-9+]/g, '');
+    return el('a', { class: 'btn btn-ghost glass press path-btn', href: 'tel:' + digits, text: name + ' ' + String(b.번호 || '') });
+  }
+  if (kind === '문의') {
+    return procInquiryButton(name || '학과사무실 문의 문구 만들기', '[' + step + '] 관련 문의', cautions.join(' '));
+  }
+  return null;
+}
+
+// 절차가 있는 단계: 펼치기 카드 (첫 단계는 처음부터 펼침)
+function procedureStep(step, info, index) {
+  const panel = [];
+  for (const label of ['어디서', '언제', '준비']) {
+    if (info[label]) panel.push(el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: label }), el('p', { text: String(info[label]) })]));
+  }
+  const cautions = asList(info.주의);
+  if (cautions.length) {
+    panel.push(el('div', { class: 'caution' }, [
+      el('span', { class: 'faq-label', text: '주의' }),
+      el('ul', {}, cautions.map(c => el('li', { text: c })))
+    ]));
+  }
+  const buttons = (Array.isArray(info.버튼) ? info.버튼 : []).map(b => procButton(step, b, cautions)).filter(Boolean);
+  if (buttons.length) panel.push(el('div', { class: 'path-actions' }, buttons));
+  return el('div', { class: 'path-step' }, [accordion([el('strong', { text: step })], panel, '', { open: index === 0 })]);
+}
+
+// 절차 안내가 없는 단계: 이름과 학과사무실 문의 버튼 하나
+function plainStep(step) {
+  return el('div', { class: 'path-card card' }, [
+    el('strong', { text: step }),
+    procInquiryButton('학과사무실 문의 문구 만들기', '[' + step + '] 관련 문의', '이 단계의 안내가 아직 정리되지 않았어요. 학과사무실에 확인해 주세요.')
+  ]);
+}
+
 function renderPath() {
-  const items = state.result.steps.map((step, i) =>
-    el('li', { class: 'rise', style: '--i:' + i }, [
+  const procs = (state.procedures && state.procedures.steps) || {};
+  const items = state.result.steps.map((step, i) => {
+    const info = procs[step];
+    return el('li', { class: 'rise', style: '--i:' + i }, [
       el('div', { class: 'rail' }, [el('span', { class: 'dot', text: String(i + 1) }), el('span', { class: 'line' })]),
-      el('div', { class: 'path-card card' }, [el('strong', { text: step })])
-    ])
-  );
+      info && typeof info === 'object' ? procedureStep(step, info, i) : plainStep(step)
+    ]);
+  });
   $('#path-list').replaceChildren(...items);
 }
 
