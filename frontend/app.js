@@ -213,7 +213,10 @@ const state = {
   pending: null,  // 진행 중인 /check 요청 (AbortController)
   steps: null,    // 분석 단계 애니메이션 제어
   data: null,     // { rules, riskRules } 규정 데이터 (처음 필요할 때 불러옴)
-  category: null  // 규정 둘러보기에서 고른 분류
+  category: null, // 규정 둘러보기에서 고른 분류
+  faqQuery: '',   // 자주 묻는 질문 검색어
+  faqGrade: 'all', // 자주 묻는 질문 학년 탭 (all, 1, 23, 4)
+  faqCategory: null // 자주 묻는 질문 분류 칩
 };
 const TAB_VIEWS = ['home', 'browse', 'faq'];
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -763,17 +766,20 @@ function ruleLabel(rule) {
 
 // 펼치기 카드: 머리 버튼 + 펼쳐지는 내용
 let accSeq = 0;
-function accordion(headChildren, panelChildren, extraClass = '') {
+// side: 머리 오른쪽 작은 글자나 배지, open: 처음부터 펼쳐 둘지
+function accordion(headChildren, panelChildren, extraClass = '', { side = null, open = false } = {}) {
   const id = 'acc-' + (++accSeq);
-  const head = el('button', { type: 'button', class: 'acc-head', 'aria-expanded': 'false', 'aria-controls': id }, [
+  const head = el('button', { type: 'button', class: 'acc-head', 'aria-expanded': String(open), 'aria-controls': id }, [
     el('span', { class: 'acc-title' }, headChildren),
+    side,
     el('span', { class: 'acc-chevron', 'aria-hidden': 'true' })
   ]);
-  const panel = el('div', { class: 'acc-panel', id, hidden: '' }, panelChildren);
+  const panel = el('div', { class: 'acc-panel', id }, panelChildren);
+  panel.hidden = !open;
   head.addEventListener('click', () => {
-    const open = head.getAttribute('aria-expanded') !== 'true';
-    head.setAttribute('aria-expanded', String(open));
-    panel.hidden = !open;
+    const isOpen = head.getAttribute('aria-expanded') !== 'true';
+    head.setAttribute('aria-expanded', String(isOpen));
+    panel.hidden = !isOpen;
   });
   return el('div', { class: ('acc card ' + extraClass).trim() }, [head, panel]);
 }
@@ -836,6 +842,54 @@ function renderBrowse() {
 }
 
 // ───────── 자주 묻는 질문 ─────────
+// 학년 탭 (전체 / 1학년 / 2·3학년 / 4학년)
+const FAQ_GRADES = [['all', '전체'], ['1', '1학년'], ['23', '2·3학년'], ['4', '4학년']];
+
+// 규칙 id → 학년. 한 규칙이 여러 학년에 들어갈 수 있음. 여기 없는 규칙은 "전체"에서만 보임
+const RULE_GRADES = {
+  R1: ['1'], R5: ['1'],
+  R4: ['23'], R6: ['23'], R7: ['23'], R10: ['23'], R12: ['23'], R13: ['23'], R14: ['23'], R15: ['23'], R16: ['23', '4'],
+  R8: ['4'], R9: ['4'], R11: ['4']
+};
+
+// 위험 규칙 "조건" 사건 → 분류 칩 (한 규칙이 여러 분류에 들어갈 수 있음)
+const EVENT_CATEGORY = {
+  입학학기휴학: '입학',
+  일반휴학: '휴학', 장기휴학: '휴학', 학기중휴학: '휴학', 군휴학: '휴학',
+  복학: '복학',
+  재수강: '재수강',
+  성적장학금: '장학금', 저학점수강: '장학금',
+  조기졸업: '졸업', 초과학기등록: '졸업',
+  소수학점수강: '수강', 수강변경: '수강'
+};
+const FAQ_CATEGORIES = ['입학', '휴학', '복학', '수강', '재수강', '장학금', '졸업'];
+
+// 검색 비슷한 말 사전 (규정 둘러보기와 같은 내용)
+// 학생 말 → 규정에 나오는 말
+const SYNONYMS = {
+  '군대': '병역', '입대': '병역', '군휴학': '병역', '전역': '병역',
+  '다시 듣기': '재수강', '재이수': '재수강',
+  '장학': '장학', '장학금': '장학',
+  '졸업 미루기': '학위취득유예', '졸업유예': '학위취득유예',
+  '쉬기': '휴학', '휴학': '휴학',
+  '일찍 졸업': '조기졸업'
+};
+
+// 학생 말 → 규정 용어. 짧은 말이 긴 말 안에 들어 있으면(군휴학 안의 휴학) 짧은 쪽은 건너뜀
+function searchTerms(query) {
+  const hit = Object.keys(SYNONYMS).filter(k => query.includes(k));
+  const kept = hit.filter(k => !hit.some(other => other !== k && other.includes(k)));
+  return [...new Set([query, ...kept.map(k => SYNONYMS[k])])];
+}
+
+// 찾은 단어를 mark로 감싸기 (글자는 textContent로만 넣음)
+function markText(text, terms) {
+  const list = terms.filter(Boolean).sort((a, b) => b.length - a.length);
+  if (!list.length) return [text];
+  const re = new RegExp('(' + list.map(t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi');
+  return text.split(re).map((part, i) => (i % 2 ? el('mark', { text: part }) : part)).filter(Boolean);
+}
+
 function enterFaq() {
   const list = $('#faq-list');
   if (!state.data) renderStatus(list, '질문을 불러오는 중이에요…');
@@ -853,44 +907,125 @@ function questionOf(rule) {
 // 같은 조문 번호가 여러 개면 숫자 순서대로 (R2 < R10)
 const idNumber = id => parseInt(String(id).replace(/\D/g, ''), 10) || 0;
 
+function faqCategoriesOf(rule) {
+  return [...new Set(asList(rule.조건).map(e => EVENT_CATEGORY[e]).filter(Boolean))];
+}
+
+function faqMatches(rule, terms) {
+  const text = [questionOf(rule), rule.제목, rule.요지].map(v => String(v || '')).join('\n').toLowerCase();
+  return terms.some(t => text.includes(t.toLowerCase()));
+}
+
+function gradeMatches(rule) {
+  return state.faqGrade === 'all' || (RULE_GRADES[rule.id] || []).includes(state.faqGrade);
+}
+
+function clearFaqSearch() {
+  state.faqQuery = '';
+  $('#faq-search').value = '';
+}
+
+// 학년 탭과 분류 칩 (한 번 누르면 고르고, 같은 것을 다시 누르면 풀림)
+function renderFaqFilters() {
+  $('#grade-tabs').replaceChildren(...FAQ_GRADES.map(([key, label]) => {
+    const btn = el('button', { type: 'button', class: 'cat-chip press', 'aria-pressed': String(state.faqGrade === key), text: label });
+    btn.addEventListener('click', () => {
+      if (state.faqGrade === key && !state.faqQuery) return;
+      state.faqGrade = key;
+      clearFaqSearch();
+      renderFaq();
+    });
+    return btn;
+  }));
+
+  $('#faq-cat-chips').replaceChildren(...FAQ_CATEGORIES.map(cat => {
+    const btn = el('button', { type: 'button', class: 'cat-chip press', 'aria-pressed': String(state.faqCategory === cat), text: cat });
+    btn.addEventListener('click', () => {
+      state.faqCategory = state.faqCategory === cat ? null : cat;
+      clearFaqSearch();
+      renderFaq();
+    });
+    return btn;
+  }));
+}
+
+// 질문 카드: 머리에 질문과 작은 위험도 배지, 펼치면 근거와 확인할 점
+function faqCard(rule, byId, terms, index) {
+  const question = questionOf(rule);
+  const basis = asList(rule.근거);
+  const level = String(rule.위험도 || '');
+  const panel = [
+    el('div', { class: 'risk-head' }, [levelBadge(level), confidenceNode(String(rule.확신도 || ''))]),
+    el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: '요지' }), el('p', {}, markText(String(rule.요지 || ''), terms))])
+  ];
+  // 규칙에 "제목"이 있으면 펼친 내용 맨 위에 굵게 표시
+  const title = String(rule.제목 || '').trim();
+  if (title) panel.unshift(el('p', { class: 'faq-title' }, markText(title, terms)));
+  if (rule.제안) {
+    panel.push(el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: '제안' }), el('p', { text: String(rule.제안) })]));
+  }
+  if (basis.length) {
+    panel.push(el('div', { class: 'evidence' }, [
+      el('span', { class: 'evidence-title', text: '근거 조문 ' + basis.length + '개' }),
+      ...basis.map(id => {
+        const r = byId[id];
+        return el('span', { class: 'evidence-item', text: r ? ruleLabel(r) + ' · ' + String(r.제목 || '') : id });
+      })
+    ]));
+  }
+  const checkBtn = el('button', { type: 'button', class: 'btn btn-primary press', text: '이 내용으로 점검하기' });
+  checkBtn.addEventListener('click', () => fillPlanAndGoHome(question));
+  panel.push(checkBtn);
+
+  // 작은 배지: 색은 위험 카드와 같은 톤 (LEVEL_BADGE)
+  const tone = LEVEL_BADGE[level];
+  const badge = tone ? el('span', { class: 'badge faq-level ' + tone.cls, text: level }) : null;
+
+  const card = accordion([el('strong', { class: 'faq-q' }, markText(question, terms))], panel, 'rise', {
+    side: badge,
+    open: terms.length > 0
+  });
+  card.style.cssText = riseIndex(index);
+  return card;
+}
+
 function renderFaq() {
   const { rules, riskRules } = state.data;
   const byId = Object.fromEntries(rules.map(r => [r.id, r]));
   const sorted = [...riskRules].sort((a, b) => idNumber(a.id) - idNumber(b.id));
   const list = $('#faq-list');
+  renderFaqFilters();
   if (!sorted.length) { renderStatus(list, '표시할 질문이 없어요.'); return; }
 
-  list.replaceChildren(...sorted.map((rule, i) => {
-    const question = questionOf(rule);
-    const basis = asList(rule.근거);
-    const panel = [
-      el('div', { class: 'risk-head' }, [levelBadge(String(rule.위험도 || '')), confidenceNode(String(rule.확신도 || ''))]),
-      el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: '요지' }), el('p', { text: String(rule.요지 || '') })])
-    ];
-    // 규칙에 "제목"이 있으면 펼친 내용 맨 위에 굵게 표시
-    const title = String(rule.제목 || '').trim();
-    if (title) panel.unshift(el('p', { class: 'faq-title', text: title }));
-    if (rule.제안) {
-      panel.push(el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: '제안' }), el('p', { text: String(rule.제안) })]));
+  const query = state.faqQuery;
+  let shown;
+  let terms = [];
+  if (query) {
+    // 검색: 학년·분류를 무시하고 전체에서 찾음
+    terms = searchTerms(query);
+    shown = sorted.filter(r => faqMatches(r, terms));
+    if (!shown.length) {
+      renderStatus(list, '찾는 질문이 없어요. 학과사무실에 문의해 주세요');
+      return;
     }
-    if (basis.length) {
-      panel.push(el('div', { class: 'evidence' }, [
-        el('span', { class: 'evidence-title', text: '근거 조문 ' + basis.length + '개' }),
-        ...basis.map(id => {
-          const r = byId[id];
-          return el('span', { class: 'evidence-item', text: r ? ruleLabel(r) + ' · ' + String(r.제목 || '') : id });
-        })
-      ]));
+  } else {
+    shown = sorted.filter(r => gradeMatches(r) && (!state.faqCategory || faqCategoriesOf(r).includes(state.faqCategory)));
+    if (!shown.length) {
+      renderStatus(list, '이 조건에 맞는 질문이 없어요. 다른 학년이나 분류를 골라 보세요.');
+      return;
     }
-    const checkBtn = el('button', { type: 'button', class: 'btn btn-primary press', text: '이 내용으로 점검하기' });
-    checkBtn.addEventListener('click', () => fillPlanAndGoHome(question));
-    panel.push(checkBtn);
+  }
 
-    const card = accordion([el('strong', { class: 'faq-q', text: question })], panel, 'rise');
-    card.style.cssText = riseIndex(i);
-    return card;
-  }));
+  const nodes = query ? [el('p', { class: 'search-note', text: '‘' + query + '’ 관련 질문 ' + shown.length + '개' })] : [];
+  shown.forEach((rule, i) => nodes.push(faqCard(rule, byId, terms, i)));
+  list.replaceChildren(...nodes);
 }
+
+// 검색창: 한 글자마다 다시 그림
+$('#faq-search').addEventListener('input', e => {
+  state.faqQuery = e.target.value.trim();
+  if (state.data) renderFaq();
+});
 
 function fillPlanAndGoHome(text) {
   planInput.value = text;
