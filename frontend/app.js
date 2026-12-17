@@ -18,6 +18,21 @@ const MOCK_CHECK = {
   steps: ['휴학 신청', '군휴학 전환', '복학 신청', '수강 신청', '학과 확인'],
   out_of_scope: []
 };
+// 빈 결과 세 경우를 보는 예시 (입력 문장 → 응답). 목록에 없는 문장은 MOCK_CHECK를 씀
+const MOCK_CHECK_BY_PLAN = {
+  // 사건은 있는데 위험 카드가 0개 (점검 규칙 없음)
+  '이번 학기 8학기 채우고 졸업 후에 편입 준비하려고요': {
+    events: ['교환학생'], risks: [], steps: ['교환학생 신청', '학과 확인'], out_of_scope: []
+  },
+  // 사건은 없고 범위밖만 있음
+  '기숙사 신청은 언제 해요?': {
+    events: [], risks: [], steps: [], out_of_scope: ['기숙사']
+  },
+  // 사건도 범위밖도 없음
+  'ㅁㄴㅇㄹ': {
+    events: [], risks: [], steps: [], out_of_scope: []
+  }
+};
 const MOCK_INQUIRY = {
   subject: '복학 직후 학기 성적장학금 자격 문의',
   body: '안녕하세요, ○○학과 [학번] [이름]입니다. ...'
@@ -234,6 +249,7 @@ const FAQ_QUESTIONS = {
 // ───────── 상태 ─────────
 const state = {
   result: null,   // /check 응답
+  plan: '',       // 마지막으로 점검한 학생 문장 (문의 문구에 씀)
   inquiry: null,  // /inquiry 응답 + 근거
   pending: null,  // 진행 중인 /check 요청 (AbortController)
   steps: null,    // 분석 단계 애니메이션 제어
@@ -276,9 +292,9 @@ function toast(message) {
 // ───────── API ─────────
 class ApiError extends Error {}
 
-function mockRequest(path, signal) {
+function mockRequest(path, signal, body) {
   return new Promise((resolve, reject) => {
-    const data = path === '/check' ? MOCK_CHECK : MOCK_INQUIRY;
+    const data = path === '/check' ? (MOCK_CHECK_BY_PLAN[body && body.plan] || MOCK_CHECK) : MOCK_INQUIRY;
     const timer = setTimeout(() => resolve(JSON.parse(JSON.stringify(data))), MOCK_DELAY[path] || 800);
     if (signal) signal.addEventListener('abort', () => {
       clearTimeout(timer);
@@ -288,7 +304,7 @@ function mockRequest(path, signal) {
 }
 
 async function postJSON(path, body, signal) {
-  if (USE_MOCK) return mockRequest(path, signal);
+  if (USE_MOCK) return mockRequest(path, signal, body);
   let res;
   try {
     res = await fetch(API_BASE + path, {
@@ -541,6 +557,7 @@ form.addEventListener('submit', async e => {
     return;
   }
   hidePlanError();
+  state.plan = plan;
   cancelPending();
 
   $('#analysis-quote').textContent = '“' + plan + '”';
@@ -646,24 +663,67 @@ function riskCard(risk, index) {
   return card;
 }
 
+// 위험 카드가 0개일 때의 세 경우 (사건만 있음 / 범위밖만 있음 / 둘 다 없음)
+const EMPTY_STATE = {
+  rule: {
+    title: '이 상황은 아직 점검 규칙이 없어요',
+    text: '규정에 문제가 없다는 뜻은 아니에요. 학과사무실에 꼭 확인해 주세요.'
+  },
+  scope: {
+    title: '학칙 내비가 아직 안내하지 않는 내용이에요',
+    text: '학과사무실에 문의해 주세요.'
+  },
+  unknown: {
+    title: '질문을 이해하지 못했어요',
+    text: '휴학, 재수강, 장학금처럼 학사 계획을 문장으로 적어 주세요.'
+  }
+};
+
+// 문의 버튼에 넣을 제목: 60자가 넘으면 60자에서 자르고 …
+const shortTitle = plan => (plan.length > 60 ? plan.slice(0, 60) + '…' : plan);
+
+function emptyCard(kind, outOfScope, index) {
+  const kids = [el('p', { class: 'status-text', text: EMPTY_STATE[kind].text })];
+  if (kind === 'scope') {
+    kids.push(el('div', { class: 'empty-chips' }, outOfScope.map(s => el('span', { class: 'chip', text: s }))));
+  }
+  if (kind === 'unknown') {
+    const back = el('button', { type: 'button', class: 'btn btn-ghost glass press', text: '다시 입력하기' });
+    back.addEventListener('click', () => goHome());
+    kids.push(back);
+  } else {
+    const plan = String(state.plan || '');
+    const btn = el('button', { type: 'button', class: 'btn btn-dept press', text: '학과사무실 문의 문구 만들기' });
+    btn.addEventListener('click', () => openInquiry({
+      title: shortTitle(plan),
+      description: '학칙 내비에서 관련 점검 규칙을 찾지 못한 질문이에요. 질문: ' + plan.slice(0, 900),
+      basis: []
+    }, btn));
+    kids.push(btn);
+  }
+  return el('div', { class: 'status card rise', style: '--i:' + index }, kids);
+}
+
 function renderCards() {
   const { risks, events, out_of_scope: outOfScope } = state.result;
-  $('#cards-title').textContent = risks.length
-    ? '신청 전에 확인할 위험이 ' + risks.length + '건 있어요'
-    : '규정에서 걸리는 위험을 찾지 못했어요';
+  const kind = risks.length ? null : events.length ? 'rule' : outOfScope.length ? 'scope' : 'unknown';
+  $('#cards-title').textContent = kind
+    ? EMPTY_STATE[kind].title
+    : '신청 전에 확인할 위험이 ' + risks.length + '건 있어요';
   $('#cards-sub').textContent = events.length ? events.length + '개 사건 확인' : '';
 
   // 앞의 두 칸은 위험도 기준, 마지막 칸은 확신도 "학과 확인 필요" 기준
   $('#tile-high').textContent = risks.filter(r => r.level === '높음').length;
   $('#tile-mid').textContent = risks.filter(r => r.level === '중간').length;
   $('#tile-dept').textContent = risks.filter(r => r.confidence === DEPT).length;
+  // 카드가 0개면 0만 있는 숫자 칸은 숨김 (안전하다고 오해하지 않게)
+  $('#risk-tiles').hidden = risks.length === 0;
 
   const list = $('#risk-list');
   const nodes = risks.map(riskCard);
-  if (!risks.length) {
-    nodes.push(el('div', { class: 'empty-note card rise', style: '--i:1', text: '최종 판단은 학과사무실에서 확인하세요.' }));
-  }
-  if (outOfScope.length) {
+  if (kind) nodes.push(emptyCard(kind, outOfScope, 1));
+  // 범위밖 칩이 카드 안에 있으면 아래 줄은 따로 두지 않음
+  if (outOfScope.length && kind !== 'scope') {
     nodes.push(el('div', { class: 'scope-note rise', style: '--i:' + (nodes.length + 1), text: '이번 점검 범위 밖이에요 · ' + outOfScope.join(', ') }));
   }
   list.replaceChildren(...nodes);
