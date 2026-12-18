@@ -38,9 +38,6 @@
   .page-title h1{font-size:32px}
   .page-title p{font-size:15px}
 
-  /* 위험 카드: 두 줄로 */
-  #risk-list{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
-  #risk-list>.status,#risk-list>.scope-note{grid-column:1 / -1}
   .tiles{gap:12px}
   .tile{padding:16px 18px}
   .tile b{font-size:28px}
@@ -56,9 +53,4 @@
   .example:hover{box-shadow:0 1px 2px rgba(20,33,61,.04),0 16px 34px -14px rgba(36,87,214,.3)}
 
   .toast{bottom:110px}
-}
-
-/* 위험 카드가 홀수 개면 마지막 카드는 한 줄 전체로 */
-@media (min-width:960px){
-  #risk-list>.risk:nth-child(odd):is(:last-child,:has(+ .scope-note:last-child)){grid-column:1 / -1}
 }

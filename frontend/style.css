@@ -218,6 +218,10 @@ mark{background:var(--mid-bg);color:var(--ink);border-radius:4px;padding:0 2px}
 .status{padding:20px;display:flex;flex-direction:column;gap:12px}
 .status-text{margin:0;font-size:14px;line-height:1.6;color:var(--ink-2)}
 .empty-chips{display:flex;flex-wrap:wrap;gap:6px}
+.risk-toggle{display:flex;align-items:center;gap:8px;align-self:flex-start;min-height:40px;padding:0 4px;background:none;border:0;font-family:inherit;font-size:14px;font-weight:600;color:var(--accent);cursor:pointer}
+.risk-toggle[aria-expanded="true"] .acc-chevron{transform:translateY(2px) rotate(-135deg)}
+.risk-more{display:flex;flex-direction:column;gap:12px;animation:fold-in .4s var(--ease-out) both}
+.risk-more[hidden]{display:none!important}
 
 /* ───────── 안내 토스트 ───────── */
 .toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));z-index:20;max-width:calc(100vw - 48px);
