@@ -179,6 +179,13 @@ html.landing-on body{padding:0;background:#F4F6FB}
 /* ───── 마지막 ───── */
 .ld-final{max-width:900px;margin:0 auto;padding:clamp(64px,9vw,120px) 24px 48px;text-align:center;display:flex;flex-direction:column;align-items:center;gap:30px}
 .ld-foot{margin:24px 0 0;font-size:13px;line-height:1.8;color:var(--ld-ink3)}
+.ld-app{display:flex;align-items:center;gap:10px;margin-top:16px}
+.ld-final .ld-app{justify-content:center;margin-top:0}
+.ld-app-btn{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;font-size:15px;font-weight:700;text-decoration:none;color:#0E8A6B;background:rgba(34,195,154,.12);border:1px solid rgba(34,195,154,.3);transition:transform .4s cubic-bezier(.34,1.56,.64,1)}
+.ld-app-btn:hover{transform:translateY(-2px)}
+.ld-app-btn[hidden],.ld-app-note[hidden]{display:none!important}
+.ld-app-note{margin:0;font-size:13px;color:var(--ld-ink3)}
+@media (max-width:520px){ .ld-app-btn{width:100%;justify-content:center;min-height:52px} }
 
 /* 스크롤하면 나타나기 */
 .ld-reveal{opacity:0;transform:translateY(36px);transition:opacity .9s var(--ld-ease),transform .9s var(--ld-ease);transition-delay:calc(var(--d,0) * 110ms)}
