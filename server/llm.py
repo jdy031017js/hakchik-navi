@@ -25,8 +25,9 @@ class LLMError(Exception):
 # 동시에 AI에 보내는 요청 수를 제한한다. (여러 사람이 한꺼번에 눌러도 호출 한도에 덜 걸리게)
 _SLOTS = threading.BoundedSemaphore(int(os.getenv("LLM_MAX_PARALLEL", "4")))
 # 호출 한도(429)나 일시적인 서버 오류일 때는 잠시 기다렸다가 다시 시도한다.
+# 발표장처럼 30명 넘게 한꺼번에 누르면 3번(약 6초)으로는 모자라서 5번(최대 약 16초)까지 기다린다.
 RETRY_CODES = {429, 500, 502, 503, 504}
-MAX_TRIES = 3
+MAX_TRIES = int(os.getenv("LLM_MAX_TRIES", "5"))
 
 
 def chat(system: str, user: str, max_tokens: int = 512) -> str:
@@ -48,7 +49,8 @@ def _post(url: str, headers: dict, body: dict, timeout: int = 40) -> dict:
                 return json.loads(res.read().decode("utf-8"))
         except urllib.error.HTTPError as e:
             if e.code in RETRY_CODES and attempt < MAX_TRIES:
-                time.sleep(1.5 * attempt + random.random())  # 1.5~2.5초, 3~4초 기다린 뒤 재시도
+                # 1.5초, 3초, 4.5초, 5초(+0~1초)씩 늘려 기다린다. 무작위 시간을 더해 여러 사람이 동시에 다시 부르지 않게 한다.
+                time.sleep(min(1.5 * attempt, 5) + random.random())
                 continue
             raise LLMError(f"HTTP {e.code}") from None
         except Exception as e:  # 연결 실패, 시간 초과 등

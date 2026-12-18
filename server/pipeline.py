@@ -55,8 +55,30 @@ def _parse_json(text: str) -> dict:
     return json.loads(m.group(0))
 
 
+# 같은 문장의 사건 고르기 결과를 기억한다. 발표장에서 여러 명이 같은 예시 문장을 넣으면
+# AI를 다시 부르지 않아 호출 한도에 덜 걸린다. 문장 원문은 메모리에만 두고 파일·로그에는 남기지 않는다.
+_SPLIT_CACHE: dict = {}
+_SPLIT_LOCK = threading.Lock()
+_SPLIT_CACHE_MAX = 500
+
+
 def split_events(plan: str):
-    """문장 -> (사건 목록, 범위밖 목록)"""
+    """문장 -> (사건 목록, 범위밖 목록). 같은 문장이면 기억해 둔 결과를 쓴다."""
+    key = " ".join(plan.split())
+    with _SPLIT_LOCK:
+        hit = _SPLIT_CACHE.get(key)
+    if hit:
+        return list(hit[0]), list(hit[1])
+    events, out_of_scope = _split_events_ai(plan)
+    with _SPLIT_LOCK:
+        if len(_SPLIT_CACHE) >= _SPLIT_CACHE_MAX:
+            _SPLIT_CACHE.pop(next(iter(_SPLIT_CACHE)))  # 가장 오래된 것부터 지운다
+        _SPLIT_CACHE[key] = (list(events), list(out_of_scope))
+    return events, out_of_scope
+
+
+def _split_events_ai(plan: str):
+    """AI에게 문장에서 사건을 고르게 한다."""
     data = None
     for _ in range(2):  # AI가 JSON 형식을 안 지키면 한 번 더 묻는다
         try:
