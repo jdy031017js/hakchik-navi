@@ -634,7 +634,8 @@ function riskCard(risk, index) {
   const title = String(risk.title || '');
   const description = String(risk.description || '').trim();
 
-  // title은 굵은 제목, description(AI 설명)은 그 아래 본문. 설명이 없으면 줄을 숨김
+  // 항상 보이는 것: 배지, 제목, 수정 제안, 문의 버튼
+  // 접히는 것: AI 설명과 근거 조문 (첫 카드만 처음부터 펼침)
   const card = el('article', { class: 'risk card rise', style: '--i:' + (index + 1) }, [
     el('div', { class: 'risk-head' }, [
       levelBadge(level),
@@ -642,20 +643,39 @@ function riskCard(risk, index) {
     ]),
     el('h2', { text: title })
   ]);
-  if (description) card.append(el('p', { class: 'risk-desc', text: description }));
-
-  if (basis.length) {
-    card.append(el('div', { class: 'evidence' }, [
-      el('span', { class: 'evidence-title', text: '근거 조문 ' + basis.length + '개' }),
-      ...basis.map(b => el('span', { class: 'evidence-item', text: b }))
-    ]));
-  }
 
   if (risk.suggestion) {
     const row = el('div', { class: 'suggest' });
     row.innerHTML = BULB; // 고정된 아이콘만 innerHTML로 넣음
     row.append(el('span', {}, [el('strong', { text: '수정 제안' }), ' ' + String(risk.suggestion)]));
     card.append(row);
+  }
+
+  const more = [];
+  if (description) more.push(el('p', { class: 'risk-desc', text: description }));
+  if (basis.length) {
+    more.push(el('div', { class: 'evidence' }, [
+      el('span', { class: 'evidence-title', text: '근거 조문 ' + basis.length + '개' }),
+      ...basis.map(b => el('span', { class: 'evidence-item', text: b }))
+    ]));
+  }
+  // 펼칠 내용이 없으면 토글 버튼도 만들지 않음
+  if (more.length) {
+    const open = index === 0;
+    const panelId = 'risk-more-' + (index + 1);
+    const label = el('span', { text: open ? '접기' : '설명·근거 조문 보기' });
+    const toggle = el('button', {
+      type: 'button', class: 'risk-toggle', 'aria-expanded': String(open), 'aria-controls': panelId
+    }, [label, el('span', { class: 'acc-chevron', 'aria-hidden': 'true' })]);
+    const panel = el('div', { class: 'risk-more', id: panelId }, more);
+    panel.hidden = !open;
+    toggle.addEventListener('click', () => {
+      const isOpen = toggle.getAttribute('aria-expanded') !== 'true';
+      toggle.setAttribute('aria-expanded', String(isOpen));
+      panel.hidden = !isOpen;
+      label.textContent = isOpen ? '접기' : '설명·근거 조문 보기';
+    });
+    card.append(toggle, panel);
   }
 
   if (conf === DEPT) {
