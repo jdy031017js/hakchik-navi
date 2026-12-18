@@ -7,7 +7,11 @@
 <title>학칙 내비</title>
 <script>
 // QR 하나로: 안드로이드는 앱 설치, 그 밖의 기기(아이폰·PC)는 바로 웹사이트로 보낸다.
-if (!/Android/i.test(navigator.userAgent)) location.replace("/");
+var IS_ANDROID = /Android/i.test(navigator.userAgent);
+if (!IS_ANDROID) {
+  document.documentElement.style.display = "none"; // 아이폰·PC에는 안내 화면을 보여 주지 않는다
+  location.replace("/");
+}
 </script>
 <style>
   *{box-sizing:border-box}
@@ -50,11 +54,14 @@ if (!/Android/i.test(navigator.userAgent)) location.replace("/");
   <p class="note">플레이스토어를 거치지 않은 발표용 앱이라 처음 한 번 허용이 필요해요. 앱은 인터넷 연결만 사용해요.</p>
 </div>
 <script>
-// 안드로이드: 잠깐 뒤 앱 설치 파일 내려받기를 자동으로 시작한다.
-setTimeout(function () { location.href = document.getElementById("apk").href; }, 600);
-setTimeout(function () {
-  document.getElementById("msg").textContent = "내려받기가 시작되지 않았다면 아래 버튼을 눌러 주세요.";
-}, 4000);
+// 안드로이드에서만: 잠깐 뒤 앱 설치 파일 내려받기를 자동으로 시작한다.
+// (아이폰·PC는 위에서 웹사이트로 보내는 중이므로 여기서 아무것도 하지 않는다. 인터넷이 느려도 내려받기가 끼어들지 않게)
+if (IS_ANDROID) {
+  setTimeout(function () { location.href = document.getElementById("apk").href; }, 600);
+  setTimeout(function () {
+    document.getElementById("msg").textContent = "내려받기가 시작되지 않았다면 아래 버튼을 눌러 주세요.";
+  }, 4000);
+}
 </script>
 </body>
 </html>

@@ -3,9 +3,9 @@ import threading
 from pathlib import Path
 
 from dotenv import load_dotenv
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
 
@@ -107,6 +107,19 @@ class FreshStaticFiles(StaticFiles):
         res = await super().get_response(path, scope)
         res.headers["Cache-Control"] = "public, max-age=86400" if path.replace("\\", "/").startswith("icons/") else "no-cache"
         return res
+
+
+@app.get("/qr")
+@app.get("/qr/")
+def qr_entry(request: Request):
+    """발표 QR이 가리키는 주소. 서버가 휴대폰 종류를 보고 바로 나눈다.
+    안드로이드(갤럭시 등)는 앱 설치 안내 화면으로, 아이폰·PC는 화면을 그리기도 전에 웹사이트(/)로 보낸다.
+    화면 안의 자바스크립트에만 맡기면 인터넷이 느릴 때 아이폰에서 내려받기가 끼어들 수 있어서 서버에서 먼저 나눈다."""
+    ua = request.headers.get("user-agent", "")
+    headers = {"Cache-Control": "no-store", "Vary": "User-Agent"}
+    if "android" in ua.lower():
+        return FileResponse(FRONTEND_DIR / "qr" / "index.html", media_type="text/html", headers=headers)
+    return RedirectResponse("/", status_code=302, headers=headers)
 
 
 if (FRONTEND_DIR / "index.html").exists():
