@@ -66,7 +66,8 @@ def split_events(plan: str):
             continue
     if data is None:
         # 두 번 다 형식을 못 지키면(예: 학사와 무관한 문장) 사건 없음으로 처리한다.
-        return [], [plan[:30]]
+        # 뜻 없는 입력("ㅁㄴㅇㄹ")은 범위밖도 비워서 화면이 '질문을 이해하지 못했어요'로 안내하게 한다.
+        return [], ([] if _is_gibberish(plan) else [plan[:30]])
     events = []
     for e in data.get("사건", []):
         if e in ALLOWED_EVENTS and e not in events:  # 목록에 없는 사건은 버린다
@@ -75,6 +76,48 @@ def split_events(plan: str):
         events.append("일반휴학")
     # 이미 사건으로 고른 것이 범위밖에도 들어간 경우를 뺀다
     out_of_scope = [str(x) for x in data.get("범위밖", []) if str(x) not in ALLOWED_EVENTS]
+    return _adjust_events(plan, events, out_of_scope)
+
+
+def _is_gibberish(plan: str) -> bool:
+    """뜻 없는 입력인지. 화면(frontend/app.js의 isGibberish)과 같은 기준:
+    완성된 한글(가~힣)이 2자 미만이고 영어 단어도 3개 미만이면 뜻 없는 입력으로 본다. (예: ㅁㄴㅇㄹ, ㅋㅋㅋ, 123)"""
+    return len(re.findall(r"[가-힣]", plan)) < 2 and len(re.findall(r"[A-Za-z]+", plan)) < 3
+
+
+def _adjust_events(plan: str, events: list, out_of_scope: list):
+    """AI가 고른 사건을 정해진 규칙으로 보정한다. (제안: 이정훈, 2026-12-18)
+    지시문에 예시가 있어도 AI가 자주 틀리는 숫자 비교·문맥 속 사건만 다룬다.
+    AI를 다시 부르지 않으므로 느려지지 않고, 같은 문장이면 항상 같은 결과가 나온다.
+    1번은 사건을 빼기만, 2·3번은 붙이기만 해서 AI가 맞게 고른 것을 거꾸로 망가뜨리지 않는다."""
+    events = list(events)
+
+    # 1) 학점 숫자: 문장 속 "N학점"이 모두 기준 이상이면 그 사건을 뺀다.
+    #    숫자가 여러 개면 가장 작은 값으로 본다("15학점 중 9학점만" → 9). 기준 12·6은 risk_rules.json R11·R13과 같다.
+    nums = [int(n) for n in re.findall(r"(\d+)\s*학점", plan)]
+    if nums and min(nums) >= 12 and "저학점수강" in events:
+        events.remove("저학점수강")
+    if nums and min(nums) >= 6 and "소수학점수강" in events:
+        events.remove("소수학점수강")
+
+    # 2) 종류를 말하지 않은 장학금은 성적장학금으로 본다. 국가·근로장학금이거나 장학금을 부정하면 붙이지 않는다.
+    if ("장학금" in plan and "성적장학금" not in events
+            and not re.search(r"국가장학금|근로장학금", plan)
+            and not re.search(r"장학금[은는을이]?\s*(신경\s*안|말고|상관\s*없|관심\s*없|안\s*받아도|필요\s*없)", plan)):
+        events.append("성적장학금")
+
+    # 3) 복학 문장의 이전 휴학: 군 관련 말이 있으면 군휴학, 아니면 '휴학 끝·쉬다가' 같은 말이 있을 때 일반휴학.
+    if "복학" in events:
+        if re.search(r"군대|군\s*복무|전역|제대|입대", plan):
+            if "군휴학" not in events:
+                events.append("군휴학")
+        elif re.search(r"휴학\s*끝|휴학\s*마치|쉬던|쉬다가", plan) and "일반휴학" not in events:
+            events.append("일반휴학")
+
+    # 4) 뜻 없는 입력은 범위밖도 비운다. ("점심 뭐 먹지" 같은 정상 문장은 건드리지 않는다)
+    if _is_gibberish(plan):
+        out_of_scope = []
+
     return events, out_of_scope
 
 
