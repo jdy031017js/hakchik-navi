@@ -44,7 +44,8 @@
   .tiles{gap:12px}
   .tile{padding:16px 18px}
   .tile b{font-size:28px}
-  #to-path,[data-view="path"] .btn-ghost{max-width:420px;align-self:center}
+  #to-path,[data-view="path"] .content>.btn-ghost{max-width:420px;align-self:center}
+  .path-actions .btn{max-width:none;width:100%}
   .btn-row{max-width:560px;align-self:center;width:100%}
 
   /* 규정 둘러보기 · 자주 묻는 질문 */
