@@ -8,6 +8,11 @@
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const $$ = (sel, r = document) => [...r.querySelectorAll(sel)];
 
+  // 안드로이드면 앱 받기 버튼을 보이고 안내 문구는 숨김 (그 반대는 반대로)
+  const isAndroid = /Android/i.test(navigator.userAgent);
+  $$('[data-android]').forEach(el => { el.hidden = !isAndroid; });
+  $$('[data-not-android]').forEach(el => { el.hidden = isAndroid; });
+
   function remember() {
     try { sessionStorage.setItem('hn-entered', '1'); } catch (_) { /* 저장 안 돼도 괜찮음 */ }
   }
