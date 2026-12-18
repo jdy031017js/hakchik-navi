@@ -776,6 +776,44 @@ function enterPath() {
   });
 }
 
+// ───────── 신청 조건 경고 (점검 결과의 사건 → 해당 절차 단계) ─────────
+// 사건이 있으면 "조건이 안 맞으면 신청할 수 없는" 내용을 그 단계에 미리 보여 준다.
+const STEP_WARNINGS = {
+  '입학학기휴학': { step: '휴학 신청', text: '입학(편입학 포함)한 학기에는 원칙적으로 휴학할 수 없어요. 병역의무, 질병, 임신·출산·육아 같은 부득이한 사유가 있을 때만 허가될 수 있으니 먼저 학과사무실에 확인하세요.' },
+  '장기휴학': { step: '휴학 신청', text: '휴학은 한 번에 2개 학기(1년)까지만 신청할 수 있어요. 1년보다 길게 쉬는 계획은 한 번의 신청으로 처리되지 않으니, 이어서 쉬는 방법을 학과사무실에 확인하세요.' },
+  '학기중휴학': { step: '휴학 신청', text: '수업일수 4분의 2가 지나면 휴학할 수 없어요(병역의무, 질병, 임신·출산·육아 사유는 예외). 지금이 학기 중 언제인지 먼저 확인하세요.' },
+  '소수학점수강': { step: '수강 신청', text: '한 학기에 6학점보다 적게는 수강 신청할 수 없어요(여름학기 제외). 최소 6학점 이상으로 신청하세요.' },
+  '수강변경': { step: '수강 신청', text: '수강 정정은 학기 초에 정한 기간 안에만 할 수 있어요. 기간이 지났다면 정정할 수 없어요.' },
+  '재수강': { step: '수강 신청', text: '재수강은 이미 받은 성적이 C+ 이하인 과목만 신청할 수 있어요. 그 과목 성적을 먼저 확인하세요.' },
+  '조기졸업': { step: '조기졸업 신청', text: '전 학년 평점평균 4.25 이상이고 졸업에 필요한 과정을 모두 이수해야 신청할 수 있어요. 건축학부·편입학 학생은 수업연한 단축 대상에서 빠질 수 있어요.' },
+  '교환학생': { step: '교환학생 신청', text: '이 학교에서 2개 학기 이상 이수하고 평점평균 3.0 이상이어야 지원할 수 있어요. 해외 파견이면 다녀온 뒤 이 학교에서 1학기 이상 더 다닐 수 있어야 해요.' },
+  '복수전공': { step: '복수전공 신청', text: '제2전공은 30학점 이상 취득해야 신청할 수 있고, 4학년 1학기까지만 신청할 수 있어요.' }
+};
+
+// 점검 결과의 사건을 단계 이름별 경고 문구 목록으로 모음 (같은 문구는 한 번만)
+function warningsByStep(events) {
+  const byStep = new Map();
+  for (const ev of events) {
+    if (!Object.prototype.hasOwnProperty.call(STEP_WARNINGS, ev)) continue;
+    const { step, text } = STEP_WARNINGS[ev];
+    if (!byStep.has(step)) byStep.set(step, []);
+    const list = byStep.get(step);
+    if (!list.includes(text)) list.push(text);
+  }
+  return byStep;
+}
+
+// 신청 전 꼭 확인 박스 (주의 박스와 같은 스타일)
+function warningBox(texts) {
+  return el('div', { class: 'caution' }, [
+    el('span', { class: 'faq-label', text: '신청 전 꼭 확인' }),
+    el('ul', {}, texts.map(t => el('li', { text: t })))
+  ]);
+}
+
+// 문의 메일 설명: 경고 문구를 앞에 붙이고 1000자까지만 보냄
+const inquiryDesc = (warnings, cautions) => [...warnings, ...cautions].join(' ').slice(0, 1000);
+
 // 문의 버튼 (제목과 설명은 단계 이름과 주의 내용으로 만듦)
 function procInquiryButton(label, title, description) {
   const btn = el('button', { type: 'button', class: 'btn btn-dept press path-btn', text: label });
@@ -784,7 +822,7 @@ function procInquiryButton(label, title, description) {
 }
 
 // 버튼 종류: 링크(새 탭), 전화(tel:), 문의(문의 문구 만들기)
-function procButton(step, b, cautions) {
+function procButton(step, b, desc) {
   const kind = String(b.종류 || '');
   const name = String(b.이름 || '');
   if (kind === '링크') {
@@ -795,44 +833,53 @@ function procButton(step, b, cautions) {
     return el('a', { class: 'btn btn-ghost glass press path-btn', href: 'tel:' + digits, text: name + ' ' + String(b.번호 || '') });
   }
   if (kind === '문의') {
-    return procInquiryButton(name || '학과사무실 문의 문구 만들기', '[' + step + '] 관련 문의', cautions.join(' '));
+    return procInquiryButton(name || '학과사무실 문의 문구 만들기', '[' + step + '] 관련 문의', desc);
   }
   return null;
 }
 
-// 절차가 있는 단계: 펼치기 카드 (첫 단계는 처음부터 펼침)
-function procedureStep(step, info, index) {
+// 절차가 있는 단계: 펼치기 카드 (첫 단계는 처음부터 펼침, 경고가 있으면 펼침)
+function procedureStep(step, info, index, warnings) {
+  const warned = warnings.length > 0;
+  const cautions = asList(info.주의);
   const panel = [];
+  if (warned) panel.push(warningBox(warnings));
   for (const label of ['어디서', '언제', '준비']) {
     if (info[label]) panel.push(el('div', { class: 'faq-block' }, [el('span', { class: 'faq-label', text: label }), el('p', { text: String(info[label]) })]));
   }
-  const cautions = asList(info.주의);
   if (cautions.length) {
     panel.push(el('div', { class: 'caution' }, [
       el('span', { class: 'faq-label', text: '주의' }),
       el('ul', {}, cautions.map(c => el('li', { text: c })))
     ]));
   }
-  const buttons = (Array.isArray(info.버튼) ? info.버튼 : []).map(b => procButton(step, b, cautions)).filter(Boolean);
+  const desc = inquiryDesc(warnings, cautions);
+  // 경고가 있는 단계는 문의 버튼을 맨 위로
+  const raw = Array.isArray(info.버튼) ? info.버튼.slice() : [];
+  if (warned) raw.sort((a, b) => (b && b.종류 === '문의') - (a && a.종류 === '문의'));
+  const buttons = raw.map(b => procButton(step, b, desc)).filter(Boolean);
   if (buttons.length) panel.push(el('div', { class: 'path-actions' }, buttons));
-  return el('div', { class: 'path-step' }, [accordion([el('strong', { text: step })], panel, '', { open: index === 0 })]);
+  return el('div', { class: 'path-step' }, [accordion([el('strong', { text: step })], panel, '', { open: index === 0 || warned })]);
 }
 
-// 절차 안내가 없는 단계: 이름과 학과사무실 문의 버튼 하나
-function plainStep(step) {
-  return el('div', { class: 'path-card card' }, [
-    el('strong', { text: step }),
-    procInquiryButton('학과사무실 문의 문구 만들기', '[' + step + '] 관련 문의', '이 단계의 안내가 아직 정리되지 않았어요. 학과사무실에 확인해 주세요.')
-  ]);
+// 절차 안내가 없는 단계: 이름(과 경고), 학과사무실 문의 버튼 하나
+function plainStep(step, warnings) {
+  const desc = inquiryDesc(warnings, ['이 단계의 안내가 아직 정리되지 않았어요. 학과사무실에 확인해 주세요.']);
+  const kids = [el('strong', { text: step })];
+  if (warnings.length) kids.push(warningBox(warnings));
+  kids.push(procInquiryButton('학과사무실 문의 문구 만들기', '[' + step + '] 관련 문의', desc));
+  return el('div', { class: 'path-card card' }, kids);
 }
 
 function renderPath() {
   const procs = (state.procedures && state.procedures.steps) || {};
+  const warnings = warningsByStep(state.result.events || []);
   const items = state.result.steps.map((step, i) => {
     const info = procs[step];
+    const w = warnings.get(step) || [];
     return el('li', { class: 'rise', style: '--i:' + i }, [
       el('div', { class: 'rail' }, [el('span', { class: 'dot', text: String(i + 1) }), el('span', { class: 'line' })]),
-      info && typeof info === 'object' ? procedureStep(step, info, i) : plainStep(step)
+      info && typeof info === 'object' ? procedureStep(step, info, i, w) : plainStep(step, w)
     ]);
   });
   $('#path-list').replaceChildren(...items);
